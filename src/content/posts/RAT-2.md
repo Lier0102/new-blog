@@ -4,6 +4,7 @@ published: 2026-11-17
 description: I love playing with a RAT
 category: Viruses
 tags: [RAT]
+lang: ko
 draft: false
 ---
 

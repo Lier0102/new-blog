@@ -10,7 +10,7 @@ import { LinkPreset } from "./types/config";
 export const siteConfig: SiteConfig = {
 	title: "Bankai Blog",
 	subtitle: "Living in New Eridu",
-	lang: "ko", // Language code, e.g. 'en', 'zh_CN', 'ja', etc.
+	lang: "en", // Default for the English UI and posts; a post can override this in its frontmatter.
 	themeColor: {
 		hue: 205, // Default hue for the theme color, from 0 to 360. e.g. red: 0, teal: 200, cyan: 250, pink: 345
 		fixed: false, // Hide the theme color picker for visitors
@@ -35,6 +35,15 @@ export const siteConfig: SiteConfig = {
 			sizes: "any",
 		},
 	],
+};
+
+// Paths inside public/. Leave mobile empty to crop the desktop image on small screens.
+export const boardArt = {
+	desktop: "/bankai/lain-layer04.webp",
+	mobile: "/bankai/lain-layer04-strip.webp",
+	desktopPosition: "50% 50%",
+	mobilePosition: "50% 50%",
+	alt: "", // Decorative by default; add a description if the picture conveys information.
 };
 
 export const navBarConfig: NavBarConfig = {

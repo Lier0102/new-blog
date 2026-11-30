@@ -1,3 +1,6 @@
+# One board searches both Korean and English articles from the same input.
+force_language: ko
+glob: "posts/**/index.html"
 exclude_selectors:
   - "span.katex"
   - "span.katex-display"

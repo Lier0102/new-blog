@@ -1,50 +1,30 @@
-/**
- * Based on the discussion at https://github.com/expressive-code/expressive-code/issues/153#issuecomment-2282218684
- */
 import { definePlugin } from "@expressive-code/core";
+import { h, select, selectAll } from "@expressive-code/core/hast";
 
+// A printed label outside the scroller; keep the real title, code, and native copy button intact.
 export function pluginLanguageBadge() {
 	return definePlugin({
-		name: "Language Badge",
-		// @ts-expect-error
-		baseStyles: ({ _cssVar }) => `
-      [data-language]::before {
-        position: absolute;
-        z-index: 2;
-        right: 0.5rem;
-        top: 0.5rem;
-        padding: 0.1rem 0.5rem;
-        content: attr(data-language);
-        font-family: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-        font-size: 0.75rem;
-        font-weight: bold;
-        text-transform: uppercase;
-        color: oklch(0.75 0.1 var(--hue));
-        background: oklch(0.33 0.035 var(--hue));
-        border-radius: 0.5rem;
-        pointer-events: none;
-        transition: opacity 0.3s;
-        opacity: 0;
-      }
-      .frame:not(.has-title):not(.is-terminal) {
-        @media (hover: none) {
-          & [data-language]::before {
-            opacity: 1;
-            margin-right: 3rem;
-          }
-          & [data-language]:active::before {
-            opacity: 0;
-          }
-        }
-        @media (hover: hover) {
-          & [data-language]::before {
-            opacity: 1;
-          }
-          &:hover [data-language]::before {
-            opacity: 0;
-          }
-        }
-      }
-    `,
+		name: "Reader code labels",
+		hooks: {
+			postprocessRenderedBlockGroup({ renderData }) {
+				for (const frame of selectAll("figure.frame", renderData.groupAst)) {
+					const pre = select("pre", frame);
+					if (!pre) continue;
+					const language = String(pre.properties.dataLanguage || pre.properties["data-language"] || "text");
+					frame.properties["data-reader-language"] = language;
+					pre.properties.tabIndex = 0;
+					pre.properties.role = "region";
+					pre.properties.ariaLabel = `${language} code`;
+
+					const caption = select("figcaption.header", frame);
+					if (!caption) continue;
+					// Preserve Expressive Code's filename or terminal caption when it has one.
+					if (!select(".title", caption)) {
+						caption.children.push(h("span.reader-source-label", { lang: "en", dataPagefindIgnore: true }, `${language} / Source`));
+					}
+					caption.children.push(h("span.reader-scroll-hint", { ariaHidden: "true", dataPagefindIgnore: true }, "↔ Scroll"));
+				}
+			},
+		},
 	});
 }

@@ -1,23 +1,31 @@
 ---
-import type { GetStaticPaths } from "astro";
-import Pagination from "../components/control/Pagination.astro";
-import PostPage from "../components/PostPage.astro";
-import { PAGE_SIZE } from "../constants/constants";
-import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getSortedPosts } from "../utils/content-utils";
-
-export const getStaticPaths = (async ({ paginate }) => {
-	const allBlogPosts = await getSortedPosts();
-	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
-}) satisfies GetStaticPaths;
-// https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
-
+import type { GetStaticPaths } from 'astro';
+import Flyer from '../components/bankai/Flyer.astro';
+import PostRow from '../components/bankai/PostRow.astro';
+import Tickets from '../components/bankai/Tickets.astro';
+import { PAGE_SIZE } from '../constants/constants';
+import BankaiLayout from '../layouts/BankaiLayout.astro';
+import { getSortedPostsList } from '../utils/content-utils';
+import { url } from '../utils/url-utils';
+export const getStaticPaths = (async ({ paginate }) => paginate(await getSortedPostsList(), { pageSize: PAGE_SIZE })) satisfies GetStaticPaths;
 const { page } = Astro.props;
-
-const len = page.data.length;
 ---
-
-<MainGridLayout>
-    <PostPage page={page}></PostPage>
-    <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>
-</MainGridLayout>
+<BankaiLayout variant="board" active="board" title={page.currentPage > 1 ? `Board / ${page.currentPage}` : undefined}>
+	<div class="bankai-stage board-stage">
+		<Tickets active="board" />
+		<main id="main-content" tabindex="-1" class="board-paper">
+			<header class="board-heading">
+				<h1 aria-label="Post Board"><svg aria-hidden="true" viewBox="0 0 640 183" preserveAspectRatio="xMinYMid meet"><text x="0" y="180" textLength="638" lengthAdjust="spacingAndGlyphs" style="font:400 210px var(--display);letter-spacing:-.025em">POST BOARD</text></svg></h1>
+				<div class="board-kicker">CTF Writeups / Systems Notes <span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span></div>
+			</header>
+			<ol class="post-list">{page.data.map(post => <PostRow post={post} />)}</ol>
+			<nav class="board-pages" aria-label="Post pages">
+				{page.url.prev && <a href={page.url.prev} rel="prev">← Newer</a>}
+				<span>{page.currentPage} / {page.lastPage}</span>
+				{page.url.next && <a href={page.url.next} rel="next">Older →</a>}
+			</nav>
+			<a class="archive-link" href={url('/archive/')}>Full archive ↗</a>
+		</main>
+		<Flyer />
+	</div>
+</BankaiLayout>

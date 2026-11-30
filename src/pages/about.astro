@@ -1,25 +1,51 @@
 ---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { getEntry } from 'astro:content';
+import Tickets from '@components/bankai/Tickets.astro';
+import BankaiLayout from '@layouts/BankaiLayout.astro';
+import { url } from '@utils/url-utils';
+import { profileConfig, siteConfig } from '../config';
+import '../styles/bankai-works.css';
 
-import { getEntry, render } from "astro:content";
-import Markdown from "@components/misc/Markdown.astro";
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
-import MainGridLayout from "../layouts/MainGridLayout.astro";
+const about = await getEntry('spec', 'about');
+if (!about) throw new Error('About page content not found');
 
-const aboutPost = await getEntry("spec", "about");
-
-if (!aboutPost) {
-	throw new Error("About page content not found");
-}
-
-const { Content } = await render(aboutPost);
+// The About entry’s list is the record ledger. Keep the original order and wording.
+const records = Array.from(about.body.matchAll(/^\s*[-*+]\s+(.+)$/gm), ([, record]) => record.trim());
+const { avatar, name, bio, links } = profileConfig;
+const photos = import.meta.glob<ImageMetadata>('/src/assets/images/*.{avif,jpg,jpeg,png,webp}', { import: 'default' });
+const photo = avatar ? await photos[`/src/${avatar}`]?.() : undefined;
+const remotePhoto = avatar?.startsWith('/') ? url(avatar) : avatar?.startsWith('https://') ? avatar : undefined;
 ---
-<MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32">
-        <div class="card-base z-10 px-9 py-6 relative w-full ">
-            <Markdown class="mt-2">
-                <Content />
-            </Markdown>
-        </div>
-    </div>
-</MainGridLayout>
+<BankaiLayout title="About" description={`${name} — ${bio}. CTF results and study records.`} active="about" lang="en">
+	<div class="bankai-stage">
+		<Tickets active="about" />
+		<main id="main-content" tabindex="-1" class="bw-catalog">
+			<header class="bw-poster-head">
+				<h1 aria-label="About"><svg class="bw-poster-title" aria-hidden="true" viewBox="0 0 184 94"><text x="-1" y="91" textLength="185" lengthAdjust="spacingAndGlyphs">ABOUT</text></svg></h1>
+				<p class="bw-rubric"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span>Author profile</p>
+			</header>
+
+			<div class="bw-about-grid">
+				<section class="bw-profile" aria-labelledby="bw-author-name">
+					<p class="bw-strip"><span>Profile</span><span aria-hidden="true">03 / About</span></p>
+					<div class="bw-profile-body">
+						{photo ? <Image class="bw-avatar" src={photo} alt="" width={192} height={192} format="webp" /> : remotePhoto && <img class="bw-avatar" src={remotePhoto} alt="" width="192" height="192" />}
+						<div class="bw-identity">
+							<h2 id="bw-author-name">{name}</h2>
+							{bio && <p class="bw-bio">{bio}</p>}
+						</div>
+						<p class="bw-tagline">{siteConfig.subtitle}</p>
+					</div>
+					{links.map(link => <a class="bw-profile-link" href={link.url.startsWith('/') ? url(link.url) : link.url} rel="me">{link.name}<span aria-hidden="true">↗</span></a>)}
+				</section>
+
+				<section class="bw-ledger" aria-labelledby="bw-records-title">
+					<header><h2 id="bw-records-title">Record</h2><span>{String(records.length).padStart(2, '0')} entries</span></header>
+					<ol>{records.map((record, index) => <li><span aria-hidden="true" class="bw-record-no">{String(index + 1).padStart(2, '0')}</span><span lang={/[가-힣]/.test(record) ? 'ko' : undefined}>{record}</span></li>)}</ol>
+				</section>
+			</div>
+		</main>
+	</div>
+</BankaiLayout>
