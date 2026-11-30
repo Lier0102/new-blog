@@ -1,0 +1,37 @@
+---
+import Tickets from '@components/bankai/Tickets.astro';
+import BankaiLayout from '@layouts/BankaiLayout.astro';
+import { url } from '@utils/url-utils';
+import '../../styles/bankai-works.css';
+
+const description = 'Selected work by Bankai: a post board and reading view for CTF writeups and study notes.';
+---
+<BankaiLayout title="Works" description={description} lang="en" active="works">
+	<div class="bankai-stage">
+		<Tickets active="works" />
+		<main id="main-content" tabindex="-1" class="bw-catalog">
+			<header class="bw-poster-head">
+				<h1 aria-label="Works"><svg class="bw-poster-title" aria-hidden="true" viewBox="0 0 181 94"><text x="-1" y="91" textLength="182" lengthAdjust="spacingAndGlyphs">WORKS</text></svg></h1>
+				<p class="bw-rubric"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span>Selected projects</p>
+			</header>
+
+			<article id="bankai-blog-redesign" tabindex="-1">
+				<a class="bw-project" href={url('/works/bankai-blog-redesign/')} aria-labelledby="bw-open-project bw-project-name">
+					<div class="bw-sleeve">
+						<div class="bw-strip"><span>Interface design</span><time datetime="2026">2026</time></div>
+						<div class="bw-sleeve-inner">
+							<img class="bw-cassette" src={url('/bankai/work-cassette.svg')} width="900" height="555" alt="A charcoal cassette on lilac paper, with a pink star-eye illustration on its Side A label." />
+							<div class="bw-spine" aria-hidden="true"><span>Bankai Blog &nbsp; / &nbsp; W–01</span></div>
+						</div>
+					</div>
+					<div class="bw-project-info">
+						<p class="bw-meta"><span class="bw-tab">W–01</span> Design study</p>
+						<h2 id="bw-project-name">Bankai Blog Redesign</h2>
+						<p class="bw-summary">A post board and reading view for CTF writeups and study notes.</p>
+						<div class="bw-open"><span id="bw-open-project">View project</span><span class="bw-go" aria-hidden="true">→</span></div>
+					</div>
+				</a>
+			</article>
+		</main>
+	</div>
+</BankaiLayout>

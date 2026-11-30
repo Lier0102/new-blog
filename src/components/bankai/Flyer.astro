@@ -1,0 +1,11 @@
+---
+import { boardArt } from '../../config';
+import { url } from '../../utils/url-utils';
+---
+<div class="flyer" style={`--art-pos:${boardArt.desktopPosition};--strip-pos:${boardArt.mobilePosition}`}>
+	<div class="checker" aria-hidden="true"></div>
+	<picture>
+		{boardArt.mobile && <source media="(max-width: 1099px)" srcset={url(boardArt.mobile)} />}
+		<img src={url(boardArt.desktop)} alt={boardArt.alt} fetchpriority="high" width="502" height="719" />
+	</picture>
+</div>

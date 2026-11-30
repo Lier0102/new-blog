@@ -1,0 +1,39 @@
+---
+import BankaiLayout from '@layouts/BankaiLayout.astro';
+import { url } from '@utils/url-utils';
+import '../../styles/bankai-works.css';
+
+const worksHref = `${url('/works/')}#bankai-blog-redesign`;
+const description = 'How Bankai Blog pairs a street-poster post board with a quiet reading view for code.';
+---
+<BankaiLayout title="Bankai Blog Redesign" description={description} lang="en" variant="reader" active="works" backHref={worksHref} backLabel="Works" article>
+	<main id="main-content" tabindex="-1" class="bw-study">
+		<article>
+			<header class="bw-study-head">
+				<p class="bw-meta"><span class="bw-tab">W–01</span> Design study <time datetime="2026">2026</time></p>
+				<h1><span>Bankai Blog</span> <span>Redesign</span></h1>
+			</header>
+
+			<figure class="bw-hero">
+				<img src={url('/bankai/work-desktop.webp')} width="1152" height="726" alt="The desktop board: oversized BANKAI lettering above three navigation tickets, a ruled post list and the pink illustrated flyer." />
+				<figcaption class="bw-caption"><b>Fig. 01</b> The desktop post board</figcaption>
+			</figure>
+
+			<dl class="bw-scope"><dt>Scope</dt><dd>Art direction, navigation and reading layout</dd></dl>
+
+			<section class="bw-copy">
+				<h2>The constraint</h2>
+				<p>A street poster works for picking a post. It’s a lot to stare at while tracing a line of C.</p>
+			</section>
+			<section class="bw-copy">
+				<h2>The reading view</h2>
+				<p>On a phone, the menu becomes three tickets in a row. Open a post and the paper grain stops. Long lines of code scroll without moving the paragraph above them.</p>
+				<figure class="bw-sample">
+					<div class="bw-reader-crop"><img src={url('/bankai/work-reader.webp')} width="390" height="365" loading="lazy" alt="The Bitmap Sort reader’s code panel, with its C excerpt label and horizontal-scroll cue." /></div>
+					<figcaption class="bw-caption"><b>Fig. 02</b> Bitmap Sort · 390px reading view</figcaption>
+				</figure>
+			</section>
+		</article>
+		<nav class="bw-study-foot" aria-label="Project navigation"><a href={worksHref}><span aria-hidden="true">←</span> All works</a></nav>
+	</main>
+</BankaiLayout>

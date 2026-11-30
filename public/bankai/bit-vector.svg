@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="144" viewBox="0 0 352 144" role="img" aria-labelledby="title desc">
+  <title id="title">Bitmap sort: a ten-bit vector</title>
+  <desc id="desc">For input 7, 3, 9, 0, 5, set bits at indices 0, 3, 5, 7 and 9. Reading those indices from left to right gives 0, 3, 5, 7, 9.</desc>
+  <path fill="#f4eee3" stroke="#b9ab99" d="M.5.5h351v143H.5z"/>
+  <g font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" fill="#241e22">
+    <g font-size="10"><text x="12" y="24">FIG. 01 / BIT VECTOR</text><text x="340" y="24" text-anchor="end">maxval = 10</text></g>
+    <g font-size="9" fill="#5f5550"><text x="12" y="52">INPUT</text><text x="12" y="79">BIT</text><text x="12" y="101">INDEX</text><text x="12" y="126">SORTED</text></g>
+    <g font-size="12"><text x="58" y="52">[7, 3, 9, 0, 5]</text><text x="58" y="126">[0, 3, 5, 7, 9]</text></g>
+    <g stroke="#a89a89" fill="#faf7f1"><path d="M79 64h26v23H79zM108 64h26v23h-26zM166 64h26v23h-26zM224 64h26v23h-26zM282 64h26v23h-26z"/></g>
+    <path fill="#272328" d="M50 64h26v23H50zM137 64h26v23h-26zM195 64h26v23h-26zM253 64h26v23h-26zM311 64h26v23h-26z"/>
+    <g text-anchor="middle" font-size="12"><text x="63" y="80" fill="white">1</text><text x="92" y="80">0</text><text x="121" y="80">0</text><text x="150" y="80" fill="white">1</text><text x="179" y="80">0</text><text x="208" y="80" fill="white">1</text><text x="237" y="80">0</text><text x="266" y="80" fill="white">1</text><text x="295" y="80">0</text><text x="324" y="80" fill="white">1</text></g>
+    <g text-anchor="middle" font-size="10" fill="#554e49"><text x="63" y="101">0</text><text x="92" y="101">1</text><text x="121" y="101">2</text><text x="150" y="101">3</text><text x="179" y="101">4</text><text x="208" y="101">5</text><text x="237" y="101">6</text><text x="266" y="101">7</text><text x="295" y="101">8</text><text x="324" y="101">9</text></g>
+  </g>
+</svg>

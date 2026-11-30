@@ -1,0 +1,66 @@
+---
+import { url } from '../../utils/url-utils';
+---
+<a class="mast-link search-open" href={url('/archive/')} aria-label="Search posts">
+	<svg aria-hidden="true" width="1.12em" height="1.12em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg> Search
+</a>
+<dialog class="search-panel" aria-labelledby="search-title" data-catalog={url('/post-index.json')} data-pagefind={url('/pagefind/pagefind.js')}>
+	<div class="search-top"><h2 id="search-title">Search posts</h2><form method="dialog"><button aria-label="Close search">×</button></form></div>
+	<label for="search-query">Title, tag or keyword</label>
+	<input type="search" id="search-query" autocomplete="off" placeholder="e.g. Bitmap Sort" />
+	<p class="search-status" role="status"></p><ul class="search-results"></ul>
+	<a class="search-archive" href={url('/archive/')}>Browse the archive →</a>
+</dialog>
+<script>
+	type Item = { title: string; href: string; keywords: string };
+	type FullText = { search: (q: string) => Promise<{ results: { data: () => Promise<{url: string; meta: {title?: string}}> }[] }> };
+	const open = document.querySelector<HTMLAnchorElement>('.search-open');
+	const pane = document.querySelector<HTMLDialogElement>('.search-panel');
+	if (open && pane && typeof pane.showModal === 'function') {
+		const input = pane.querySelector('input')!, status = pane.querySelector<HTMLElement>('.search-status')!, list = pane.querySelector('ul')!;
+		let catalog: Promise<Item[]> | undefined, engine: Promise<FullText | null> | undefined, timer: number | undefined, seq = 0;
+		const getItems = (): Promise<Item[]> => catalog ??= fetch(pane.dataset.catalog!).then(r => {
+			if (!r.ok) throw new Error('Post index unavailable');
+			return r.json() as Promise<Item[]>;
+		}).catch(() => { catalog = undefined; return []; });
+		const getEngine = (): Promise<FullText | null> => engine ??= (import.meta.env.PROD
+			? import(/* @vite-ignore */ pane.dataset.pagefind!).then((api): FullText => ({ search: api.search })).catch(() => null)
+			: Promise.resolve(null));
+		function paint(items: Item[], message: string) {
+			list.replaceChildren(...items.map(item => {const a = document.createElement('a'); a.href = item.href; a.textContent = item.title; const li = document.createElement('li'); li.append(a); return li;}));
+			status.textContent = message;
+		}
+		function update() {
+			const q = input.value.trim(), id = ++seq;
+			window.clearTimeout(timer);
+			if (!q) { paint([], 'Type to search the board.'); return; }
+			paint([], 'Searching…');
+			timer = window.setTimeout(async () => {
+				const items = await getItems(), terms = q.toLowerCase().split(/\s+/);
+				const matches = items.filter(item => terms.every(w => item.keywords.includes(w)));
+				const hits = new Map(matches.map(item => [item.href, item]));
+				try {
+					const api = await getEngine();
+					if (api && id === seq) {
+						const found = await api.search(q);
+						for (const r of await Promise.all(found.results.slice(0, 10).map(r => r.data()))) {
+							const item = items.find(item => item.href === r.url);
+							if (!hits.has(r.url)) hits.set(r.url, item ?? { href: r.url, title: r.meta.title ?? r.url, keywords: '' });
+						}
+					}
+				} catch { /* Metadata search remains usable if full-text assets are unavailable. */ }
+				if (id !== seq) return;
+				const shown = [...hits.values()].slice(0, 12);
+				paint(shown, shown.length ? `Showing ${shown.length} ${shown.length === 1 ? 'result' : 'results'}` : 'No matching posts.');
+			}, 100);
+		}
+		open.setAttribute('aria-haspopup', 'dialog');
+		open.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); pane.showModal(); input.focus(); update(); void getItems(); });
+		// A filled native search field otherwise consumes the first Escape to clear itself.
+		pane.addEventListener('keydown', e => {
+			if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); pane.close(); }
+		});
+		pane.addEventListener('close', () => { ++seq; open.focus(); });
+		input.addEventListener('input', update);
+	}
+</script>

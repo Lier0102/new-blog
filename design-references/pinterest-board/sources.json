@@ -1,0 +1,191 @@
+{
+  "collection": "Bankai / BOARD art candidates",
+  "selected": "01",
+  "usage": "공개 Pinterest 핀에서 저장한 로컬 비교용 이미지입니다. Pinterest 저장·출처 표기는 외부 사이트 배포 허가가 아닙니다. 공개 전 권리자 허락 또는 이용 조건을 확인하세요. 명시하지 않은 저작자·라이선스는 미확인입니다.",
+  "crop_from_candidate_01": {
+    "desktop": "full 736x998; CSS cover within flyer",
+    "mobile": "610x111 at x=75, y=317, from the same 736x998 pin file"
+  },
+  "candidates": [
+    {
+      "number": 1,
+      "selected": true,
+      "name": "Lain / Layer 04",
+      "file": "images/01-lain-layer04.jpg",
+      "pin": "https://kr.pinterest.com/pin/13721973859375009/",
+      "canonical_pin": "https://in.pinterest.com/pin/serial-experiments-lain-pink-poster--13721973859375009/",
+      "pinterest_title": "Serial experiments lain pink poster | Pink uwu poster, Y2k posters for room pink, Pink and black poster",
+      "pin_image": "https://i.pinimg.com/originals/c2/f6/ca/c2f6ca55d963ce7ce39b7f9b3532b803.jpg",
+      "source_link_on_pin": null,
+      "credit_note": "그림 속 인쇄 표기: graphic by yoshitoshi abe, text by chiaki j. konaka. 이 핑크 편집본의 제작자와 사용 허가는 미확인.",
+      "pixel_size": [
+        736,
+        998
+      ],
+      "sha256": "f23b97a950a30b66eb28dba4d0c21cacd1624685bca46c0898b2776ecf44cef7",
+      "why": "눈 옆으로 세로 활자가 흐른다. 세로 전단에서는 한 장의 포스터로, 가로 배너에서는 시선 하나로 읽힌다."
+    },
+    {
+      "number": 2,
+      "selected": false,
+      "name": "핑크 진 콜라주",
+      "file": "images/02-punk-zine-collage.jpg",
+      "pin": "https://kr.pinterest.com/pin/233835405656875656/",
+      "canonical_pin": "https://in.pinterest.com/pin/233835405656875656/",
+      "pinterest_title": "Punk Manga Collage Art | Neon Pink Zine Aesthetic & Halftone Illustration | Collage graphic design style, Graphic design poster collage, Rock lee wallpapers",
+      "pin_image": "https://i.pinimg.com/originals/8d/de/d8/8dded8db5fb400390ab0ddb07ddd2147.jpg",
+      "source_link_on_pin": null,
+      "credit_note": null,
+      "pixel_size": [
+        939,
+        1669
+      ],
+      "sha256": "be0235219744c198839fb2078332b29f4aaeb0ad1629c6db22a4d1bff89f8c56",
+      "why": "망점 인물, 테이프, 노란 낙서. BOARD 티켓을 떼어 붙인 전단처럼 보이게 하는 쪽이다."
+    },
+    {
+      "number": 3,
+      "selected": false,
+      "name": "Virtual Girl",
+      "file": "images/03-virtual-girl.jpg",
+      "pin": "https://kr.pinterest.com/pin/84512930503643171/",
+      "canonical_pin": "https://www.pinterest.com/pin/809170258025723396/",
+      "pinterest_title": "Virtual girl | Ink artwork, Serial experiments lain poster, Serial experimental lain",
+      "pin_image": "https://i.pinimg.com/originals/8e/04/3b/8e043b2029f0f5b927542c3d4422b4f6.jpg",
+      "source_link_on_pin": null,
+      "credit_note": "그림 하단에 www.jtrpop.com 표기. 권리자 확인과는 별개.",
+      "pixel_size": [
+        613,
+        906
+      ],
+      "sha256": "778dcf3fe6dbafee86bbb2d6d54d913cae028cba69a6cf90098f226bd141068f",
+      "why": "분홍 망점 사이로 얼굴과 케이블이 보인다. 검은 여백이 많아 홈의 큰 글자에 자리를 내준다."
+    },
+    {
+      "number": 4,
+      "selected": false,
+      "name": "복사기 펑크",
+      "file": "images/04-xerox-punk.jpg",
+      "pin": "https://kr.pinterest.com/pin/325807354314224349/",
+      "canonical_pin": "https://in.pinterest.com/pin/5418462047521005/",
+      "pinterest_title": "Poster punk aesthetic | Wall prints aesthetic pink, Pink punk posters, Jamie reid punk",
+      "pin_image": "https://i.pinimg.com/originals/10/d7/60/10d760c017106ca6537b39f1df2d5510.jpg",
+      "source_link_on_pin": null,
+      "credit_note": null,
+      "pixel_size": [
+        2529,
+        3162
+      ],
+      "sha256": "184310e77f35a97c71c5a61a0397319d72c585aaac17de4f76cd0cd4c9e31626",
+      "why": "별처럼 뻗는 머리와 접힌 종이 자국. 게임 메뉴보다 거리 벽보 쪽을 강조하고 싶을 때."
+    },
+    {
+      "number": 5,
+      "selected": false,
+      "name": "Shibuya Enter",
+      "file": "images/05-shibuya-enter.jpg",
+      "pin": "https://kr.pinterest.com/pin/815925657527523051/",
+      "canonical_pin": "https://www.pinterest.com/pin/411868328443798658/",
+      "pinterest_title": "Chrome design graphic | Chrome poster, Cyberpunk design, Chrome typography",
+      "pin_image": "https://i.pinimg.com/originals/98/09/d7/9809d7f776dd415903ec09e56dff5cd7.jpg",
+      "source_link_on_pin": "https://www.instagram.com/guccimaze/",
+      "credit_note": "핀의 외부 링크는 GUCCIMAZE의 Instagram 프로필. 게시물별 이용 조건은 미확인.",
+      "pixel_size": [
+        1200,
+        1200
+      ],
+      "sha256": "7245c5bafa1ffefa992a1e27b444ed5e25801cef54ed53f20f635b316fcb0259",
+      "why": "붉은 바탕에서 은색 곡선이 칼날처럼 뜬다. 만화 대신 시부야 클럽 전단 쪽으로 기운 선택."
+    },
+    {
+      "number": 6,
+      "selected": false,
+      "name": "핑크 워크맨",
+      "file": "images/06-pink-walkman.jpg",
+      "pin": "https://kr.pinterest.com/pin/65091157109169576/",
+      "canonical_pin": "https://www.pinterest.com/pin/sony-wm35-walkman-1985--25684660369331648/",
+      "pinterest_title": "Sony WM-35 Walkman (1985) | 1980s audio fashion, Nostalgic tech decor ideas, Retro pink walkman",
+      "pin_image": "https://i.pinimg.com/originals/3f/8d/99/3f8d99b7a8ec2a85c25e31f17efec1fa.jpg",
+      "source_link_on_pin": null,
+      "credit_note": "이미지에 SONY / WALKMAN 표기. 빈티지 광고 스캔의 재사용 허가는 미확인.",
+      "pixel_size": [
+        640,
+        839
+      ],
+      "sha256": "41f44ed680e97cf464cc3e5f00056a9bff830f844744b2b0f25b0c298ef2faa9",
+      "why": "분홍 카세트가 빨간 구두 위에 놓였다. 실제 물건 하나로 카세트 퓨처리즘의 장난기를 보여준다."
+    },
+    {
+      "number": 7,
+      "selected": false,
+      "name": "인광선 얼굴",
+      "file": "images/07-phosphor-face.jpg",
+      "pin": "https://kr.pinterest.com/pin/119204721380618630/",
+      "canonical_pin": "https://ru.pinterest.com/pin/7070--802274121118766450/",
+      "pinterest_title": "Эмо цитаты | Психоделические рисунки, Гаджеты, Неоновые знаки",
+      "pin_image": "https://i.pinimg.com/originals/fa/05/09/fa0509a70d0586e3ee0cda0e9bc99541.jpg",
+      "source_link_on_pin": null,
+      "credit_note": null,
+      "pixel_size": [
+        1200,
+        727
+      ],
+      "sha256": "9bd845332f29bd74f8baf4f0a8ee5449ee889616063800846f600e29f70594b6",
+      "why": "어두운 계기판 한가운데 녹색 선으로 그린 얼굴. 단말기 느낌을 가장 적은 색으로 낸다."
+    },
+    {
+      "number": 8,
+      "selected": false,
+      "name": "시부야 상공",
+      "file": "images/08-shibuya-from-above.png",
+      "pin": "https://kr.pinterest.com/pin/803048177309271476/",
+      "canonical_pin": "https://uk.pinterest.com/pin/top-of-tyo-campaign-xavier-portela--682787993512643892/",
+      "pinterest_title": "Top of TYO Campaign — Xavier Portela | Tokyo glow background, Pink tokyo background, Tokyo desktop",
+      "pin_image": "https://i.pinimg.com/originals/19/5d/ef/195defcfa7d1f6014f85ad931d8b99a5.png",
+      "source_link_on_pin": "https://xavierportela.com/glow/topoftyo",
+      "credit_note": "사진: Xavier Portela, Top of TYO. 핀이 연결한 작가의 프로젝트 페이지 확인.",
+      "pixel_size": [
+        1000,
+        666
+      ],
+      "sha256": "d4043530cb0022f51b357ee1e0b3f88e78227f0e45f306cbaa49b1a9cf29225c",
+      "why": "도로가 분홍 배선처럼 보인다. 얼굴 없이도 밤거리와 회로판의 인상을 함께 낸다."
+    },
+    {
+      "number": 9,
+      "selected": false,
+      "name": "심야 게임센터",
+      "file": "images/09-after-hours-arcade.jpg",
+      "pin": "https://kr.pinterest.com/pin/1116822407609872922/",
+      "canonical_pin": "https://kr.pinterest.com/pin/369224869478257918/",
+      "pinterest_title": "Retro Japanese Arcade Room at Night | Nostalgic Game Center Aesthetic | 오락실, 배경, 일본 예술",
+      "pin_image": "https://i.pinimg.com/originals/cf/64/93/cf6493247a8f3f0b80ed5d15e3df9d3c.jpg",
+      "source_link_on_pin": null,
+      "credit_note": "촬영 장소, 제작자, 제작 방식은 확인하지 않음.",
+      "pixel_size": [
+        1664,
+        2496
+      ],
+      "sha256": "dc07cc6e0d0afae906cc38e1c72990e4b7ac7835dc8a4bdf06a53f9c5ce38eb2",
+      "why": "형광등 아래 경품 기계와 빨간 의자가 비어 있다. 소란스러운 전단 대신 영업 끝 무렵의 기분을 준다."
+    },
+    {
+      "number": 10,
+      "selected": false,
+      "name": "Jet Set Radio 옥상",
+      "file": "images/10-jet-set-rooftop.jpg",
+      "pin": "https://kr.pinterest.com/pin/768074911472864277/",
+      "canonical_pin": "https://www.pinterest.com/pin/jet-set-radio--137922807332716289/",
+      "pinterest_title": "Jet Set Radio | Jet set radio future speedrun, Jet set radio banner, Jet set radio urban setting",
+      "pin_image": "https://i.pinimg.com/originals/f8/66/b4/f866b4c1e0078be21518db8186505145.jpg",
+      "source_link_on_pin": "https://pbs.twimg.com/media/EUlBfCLU4AcnQ-u?format=jpg&name=large",
+      "credit_note": "핀의 외부 링크는 이미지 파일이며 제작자 페이지는 아님.",
+      "pixel_size": [
+        1920,
+        1440
+      ],
+      "sha256": "7a0d6786d4cee478df1456a776ad571b1ceaea56d32fd0b62f231f0c6380cbc7",
+      "why": "레일과 낮은 건물, 멀리 선 캐릭터. 분홍 대신 탁한 오렌지와 녹색으로 거리를 살린 대안."
+    }
+  ]
+}

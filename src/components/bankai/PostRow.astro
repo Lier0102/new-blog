@@ -1,0 +1,16 @@
+---
+import type { PostForList } from '../../utils/content-utils';
+import { boardLabel, boardTitle, isoDate } from '../../utils/bankai';
+import { getPostUrlBySlug } from '../../utils/url-utils';
+interface Props { post: PostForList; filterable?: boolean }
+const { post, filterable = false } = Astro.props;
+const title = boardTitle(post), date = isoDate(post.data.published);
+---
+<li class="post-row" id={`post-${post.slug}`} tabindex="-1" data-category={filterable ? post.data.category?.trim() || '' : undefined} data-tags={filterable ? JSON.stringify(post.data.tags) : undefined}>
+	<a href={getPostUrlBySlug(post.slug)}>
+		<span class="row-label">{boardLabel(post)}</span>
+		<span class="row-title">{title}</span>
+		<time datetime={date}>{date.replaceAll('-', '.')}</time>
+		<span class="row-arrow" aria-hidden="true">→</span>
+	</a>
+</li>
