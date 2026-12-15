@@ -1,10 +1,11 @@
 ---
-import Tickets from '@components/bankai/Tickets.astro';
-import BankaiLayout from '@layouts/BankaiLayout.astro';
-import { url } from '@utils/url-utils';
-import '../../styles/bankai-works.css';
+import Tickets from "@components/bankai/Tickets.astro";
+import BankaiLayout from "@layouts/BankaiLayout.astro";
+import { url } from "@utils/url-utils";
+import "../../styles/bankai-works.css";
 
-const description = 'Selected work by Bankai: a post board and reading view for CTF writeups and study notes.';
+const description =
+	"Selected work by Bankai: a post board and reading view for CTF writeups and study notes.";
 ---
 <BankaiLayout title="Works" description={description} lang="en" active="works">
 	<div class="bankai-stage">

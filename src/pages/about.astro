@@ -1,22 +1,32 @@
 ---
-import type { ImageMetadata } from 'astro';
-import { Image } from 'astro:assets';
-import { getEntry } from 'astro:content';
-import Tickets from '@components/bankai/Tickets.astro';
-import BankaiLayout from '@layouts/BankaiLayout.astro';
-import { url } from '@utils/url-utils';
-import { profileConfig, siteConfig } from '../config';
-import '../styles/bankai-works.css';
+import { Image } from "astro:assets";
+import { getEntry } from "astro:content";
+import Tickets from "@components/bankai/Tickets.astro";
+import BankaiLayout from "@layouts/BankaiLayout.astro";
+import { url } from "@utils/url-utils";
+import type { ImageMetadata } from "astro";
+import { profileConfig, siteConfig } from "../config";
+import "../styles/bankai-works.css";
 
-const about = await getEntry('spec', 'about');
-if (!about) throw new Error('About page content not found');
+const about = await getEntry("spec", "about");
+if (!about) throw new Error("About page content not found");
 
 // The About entry’s list is the record ledger. Keep the original order and wording.
-const records = Array.from(about.body.matchAll(/^\s*[-*+]\s+(.+)$/gm), ([, record]) => record.trim());
+const records = Array.from(
+	about.body.matchAll(/^\s*[-*+]\s+(.+)$/gm),
+	([, record]) => record.trim(),
+);
 const { avatar, name, bio, links } = profileConfig;
-const photos = import.meta.glob<ImageMetadata>('/src/assets/images/*.{avif,jpg,jpeg,png,webp}', { import: 'default' });
+const photos = import.meta.glob<ImageMetadata>(
+	"/src/assets/images/*.{avif,jpg,jpeg,png,webp}",
+	{ import: "default" },
+);
 const photo = avatar ? await photos[`/src/${avatar}`]?.() : undefined;
-const remotePhoto = avatar?.startsWith('/') ? url(avatar) : avatar?.startsWith('https://') ? avatar : undefined;
+const remotePhoto = avatar?.startsWith("/")
+	? url(avatar)
+	: avatar?.startsWith("https://")
+		? avatar
+		: undefined;
 ---
 <BankaiLayout title="About" description={`${name} — ${bio}. CTF results and study records.`} active="about" lang="en">
 	<div class="bankai-stage">

@@ -1,19 +1,39 @@
 ---
-import { profileConfig, siteConfig } from '../config';
-import { url } from '../utils/url-utils';
-import Search from '../components/bankai/Search.astro';
-import '../styles/bankai.css';
+import Search from "../components/bankai/Search.astro";
+import { profileConfig, siteConfig } from "../config";
+import { url } from "../utils/url-utils";
+import "../styles/bankai.css";
+
 interface Props {
-	title?: string; description?: string; lang?: string;
-	variant?: 'board' | 'reader' | 'index'; active?: 'board' | 'works' | 'about';
-	backHref?: string; backLabel?: string; article?: boolean; image?: string;
+	title?: string;
+	description?: string;
+	lang?: string;
+	variant?: "board" | "reader" | "index";
+	active?: "board" | "works" | "about";
+	backHref?: string;
+	backLabel?: string;
+	article?: boolean;
+	image?: string;
 }
-const { title, description, lang = siteConfig.lang, variant = 'index', backHref = url('/'), backLabel = 'Board', article = false, image } = Astro.props;
-const compact = variant === 'reader';
-const pageTitle = title ? `${title} — ${siteConfig.title}` : `${siteConfig.title} — ${siteConfig.subtitle}`;
-const summary = description || `${profileConfig.name}’s CTF writeups, programming notes, and selected works.`;
+const {
+	title,
+	description,
+	lang = siteConfig.lang,
+	variant = "index",
+	backHref = url("/"),
+	backLabel = "Board",
+	article = false,
+	image,
+} = Astro.props;
+const compact = variant === "reader";
+const pageTitle = title
+	? `${title} — ${siteConfig.title}`
+	: `${siteConfig.title} — ${siteConfig.subtitle}`;
+const summary =
+	description ||
+	`${profileConfig.name}’s CTF writeups, programming notes, and selected works.`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
-const card = new URL(image || url('/bankai/work-desktop.webp'), canonical);
+const card = new URL(image || url("/bankai/work-desktop.webp"), canonical);
 ---
 <!doctype html>
 <html lang={(lang || siteConfig.lang).replaceAll('_', '-')}>

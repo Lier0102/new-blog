@@ -1,14 +1,17 @@
 ---
-import CategoryNav from '../components/bankai/CategoryNav.astro';
-import type { GetStaticPaths } from 'astro';
-import Flyer from '../components/bankai/Flyer.astro';
-import PostRow from '../components/bankai/PostRow.astro';
-import Tickets from '../components/bankai/Tickets.astro';
-import { PAGE_SIZE } from '../constants/constants';
-import BankaiLayout from '../layouts/BankaiLayout.astro';
-import { getSortedPostsList } from '../utils/content-utils';
-import { url } from '../utils/url-utils';
-export const getStaticPaths = (async ({ paginate }) => paginate(await getSortedPostsList(), { pageSize: PAGE_SIZE })) satisfies GetStaticPaths;
+import type { GetStaticPaths } from "astro";
+import CategoryNav from "../components/bankai/CategoryNav.astro";
+import Flyer from "../components/bankai/Flyer.astro";
+import PostRow from "../components/bankai/PostRow.astro";
+import Tickets from "../components/bankai/Tickets.astro";
+import { PAGE_SIZE } from "../constants/constants";
+import BankaiLayout from "../layouts/BankaiLayout.astro";
+import { getSortedPostsList } from "../utils/content-utils";
+import { url } from "../utils/url-utils";
+export const getStaticPaths = (async ({ paginate }) =>
+	paginate(await getSortedPostsList(), {
+		pageSize: PAGE_SIZE,
+	})) satisfies GetStaticPaths;
 const { page } = Astro.props;
 ---
 <BankaiLayout variant="board" active="board" title={page.currentPage > 1 ? `Board / ${page.currentPage}` : undefined}>

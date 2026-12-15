@@ -1,9 +1,15 @@
 ---
-import { url } from '../../utils/url-utils';
-export type Section = 'board' | 'works' | 'about';
-interface Props { active: Section }
+import { url } from "../../utils/url-utils";
+export type Section = "board" | "works" | "about";
+interface Props {
+	active: Section;
+}
 const { active } = Astro.props;
-const tickets = [ ['board','01','Board','/'], ['works','02','Works','/works/'], ['about','03','About','/about/'] ];
+const tickets = [
+	["board", "01", "Board", "/"],
+	["works", "02", "Works", "/works/"],
+	["about", "03", "About", "/about/"],
+];
 ---
 <nav class="tickets" aria-label="Main navigation" data-pagefind-ignore>
 	{tickets.map(([id, num, name, href]) => (

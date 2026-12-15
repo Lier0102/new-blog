@@ -4,7 +4,8 @@ import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
 // The local board matches production unless the author opts into draft previews.
-const includeDrafts = import.meta.env.DEV && import.meta.env.SHOW_DRAFTS === "true";
+const includeDrafts =
+	import.meta.env.DEV && import.meta.env.SHOW_DRAFTS === "true";
 
 // Retrieve posts and sort them by publication date.
 async function getRawSortedPosts() {

@@ -10,7 +10,11 @@ export function pluginLanguageBadge() {
 				for (const frame of selectAll("figure.frame", renderData.groupAst)) {
 					const pre = select("pre", frame);
 					if (!pre) continue;
-					const language = String(pre.properties.dataLanguage || pre.properties["data-language"] || "text");
+					const language = String(
+						pre.properties.dataLanguage ||
+							pre.properties["data-language"] ||
+							"text",
+					);
 					frame.properties["data-reader-language"] = language;
 					pre.properties.tabIndex = 0;
 					pre.properties.role = "region";
@@ -20,9 +24,21 @@ export function pluginLanguageBadge() {
 					if (!caption) continue;
 					// Preserve Expressive Code's filename or terminal caption when it has one.
 					if (!select(".title", caption)) {
-						caption.children.push(h("span.reader-source-label", { lang: "en", dataPagefindIgnore: true }, `${language} / Source`));
+						caption.children.push(
+							h(
+								"span.reader-source-label",
+								{ lang: "en", dataPagefindIgnore: true },
+								`${language} / Source`,
+							),
+						);
 					}
-					caption.children.push(h("span.reader-scroll-hint", { ariaHidden: "true", dataPagefindIgnore: true }, "↔ Scroll"));
+					caption.children.push(
+						h(
+							"span.reader-scroll-hint",
+							{ ariaHidden: "true", dataPagefindIgnore: true },
+							"↔ Scroll",
+						),
+					);
 				}
 			},
 		},

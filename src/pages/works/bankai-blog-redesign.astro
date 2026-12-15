@@ -1,10 +1,11 @@
 ---
-import BankaiLayout from '@layouts/BankaiLayout.astro';
-import { url } from '@utils/url-utils';
-import '../../styles/bankai-works.css';
+import BankaiLayout from "@layouts/BankaiLayout.astro";
+import { url } from "@utils/url-utils";
+import "../../styles/bankai-works.css";
 
-const worksHref = `${url('/works/')}#bankai-blog-redesign`;
-const description = 'How Bankai Blog pairs a street-poster post board with a quiet reading view for code.';
+const worksHref = `${url("/works/")}#bankai-blog-redesign`;
+const description =
+	"How Bankai Blog pairs a street-poster post board with a quiet reading view for code.";
 ---
 <BankaiLayout title="Bankai Blog Redesign" description={description} lang="en" variant="reader" active="works" backHref={worksHref} backLabel="Works" article>
 	<main id="main-content" tabindex="-1" class="bw-study">

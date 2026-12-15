@@ -1,10 +1,11 @@
 ---
-import CategoryNav from '../components/bankai/CategoryNav.astro';
-import BankaiLayout from '../layouts/BankaiLayout.astro';
-import Tickets from '../components/bankai/Tickets.astro';
-import PostRow from '../components/bankai/PostRow.astro';
-import { getSortedPostsList } from '../utils/content-utils';
-import { url } from '../utils/url-utils';
+import CategoryNav from "../components/bankai/CategoryNav.astro";
+import PostRow from "../components/bankai/PostRow.astro";
+import Tickets from "../components/bankai/Tickets.astro";
+import BankaiLayout from "../layouts/BankaiLayout.astro";
+import { getSortedPostsList } from "../utils/content-utils";
+import { url } from "../utils/url-utils";
+
 const posts = await getSortedPostsList();
 ---
 <BankaiLayout title="Archive" active="board">
