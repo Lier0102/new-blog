@@ -5,7 +5,7 @@ description: "A Salt and Battery"
 category: Viruses
 tags: [RAT, ]
 lang: ko
-draft: true
+draft: false
 ---
 
 어디갔다 옴???  

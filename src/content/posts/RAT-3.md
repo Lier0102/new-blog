@@ -5,7 +5,7 @@ description: "A Salt and Battery"
 category: Viruses
 tags: [RAT]
 lang: en
-draft: true
+draft: false
 ---
 
 Where have I been???  
