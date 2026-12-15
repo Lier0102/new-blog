@@ -1,4 +1,5 @@
 ---
+import CategoryNav from '../components/bankai/CategoryNav.astro';
 import BankaiLayout from '../layouts/BankaiLayout.astro';
 import Tickets from '../components/bankai/Tickets.astro';
 import PostRow from '../components/bankai/PostRow.astro';
@@ -10,7 +11,8 @@ const posts = await getSortedPostsList();
 	<div class="bankai-stage"><Tickets active="board" />
 		<main id="main-content" class="archive-paper" tabindex="-1">
 			<header><h1>Archive</h1><p id="archive-count" role="status">All posts · {posts.length}</p></header>
-			<a href={url('/archive/')} id="reset-filter" hidden>Clear filter ×</a>
+			<CategoryNav />
+			<p id="empty-results" hidden>No matching posts. Choose another category or select All.</p>
 			<ol class="post-list">{posts.map(post => <PostRow post={post} filterable />)}</ol>
 			<a class="archive-link" href={url('/')}>← Board</a>
 		</main>
@@ -19,6 +21,12 @@ const posts = await getSortedPostsList();
 <script>
 	const params = new URLSearchParams(location.search), tags = params.getAll('tag'), categories = params.getAll('category');
 	const uncategorized = params.get('uncategorized') === 'true';
+	for (const link of document.querySelectorAll<HTMLAnchorElement>('.categories a')) {
+		const filter = new URL(link.href).searchParams;
+		const selected = filter.has('category') ? categories.includes(filter.get('category')!)
+			: filter.has('uncategorized') ? uncategorized : !categories.length && !uncategorized && !tags.length;
+		if (selected) link.setAttribute('aria-current', 'true');
+	}
 	if (tags.length || categories.length || uncategorized) {
 		let count = 0;
 		for (const row of document.querySelectorAll<HTMLElement>('.post-row')) {
@@ -27,9 +35,9 @@ const posts = await getSortedPostsList();
 			if (!row.hidden) count++;
 		}
 		document.querySelector<HTMLElement>('#archive-count')!.textContent = `${[...categories, ...tags.map(t => '#' + t), ...(uncategorized ? ['Uncategorized'] : [])].join(' / ')} · ${count} ${count === 1 ? 'post' : 'posts'}`;
-		document.querySelector<HTMLElement>('#reset-filter')!.hidden = false;
+		document.querySelector<HTMLElement>('#empty-results')!.hidden = count !== 0;
 	}
 </script>
 <style>
-	.archive-paper{padding:var(--section);width:min(100%,960px);min-width:0}.archive-paper header{border-bottom:3px solid var(--ink);padding-bottom:12px}.archive-paper h1{font:400 clamp(52px,8vw,112px)/1.2 var(--display);text-transform:uppercase}.archive-paper header p,#reset-filter{font:700 13px/1.5 var(--mono)}#reset-filter{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline}
+	.archive-paper{padding:var(--section);width:min(100%,960px);min-width:0}.archive-paper header{border-bottom:3px solid var(--ink);padding-bottom:12px}.archive-paper h1{font:400 clamp(52px,8vw,112px)/1.2 var(--display);text-transform:uppercase}.archive-paper header p,#empty-results{font:700 13px/1.5 var(--mono)}#empty-results{padding-block:1rem}#archive-count{overflow-wrap:anywhere}
 </style>

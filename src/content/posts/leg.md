@@ -1,23 +1,19 @@
 ---
 title: "[pwnable.kr] leg"
 published: 2026-09-28
-description: Solving a wargame challenge
+description: Calculating the return values of three ARM32 functions in the pwnable.kr leg challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
-# A Quick Look at ARM32
-While working through this challenge, I realized I couldn't remember the assembly differences between `arm32` and `arm64`, fr  
-I looked it up; apparently, 32-bit ARM uses the `r`-series registers, while 64-bit ARM uses the `x`-series.  
-could be wrong. I guess I'll find out eventually; that's my understanding for now.
+# ARM32 Register Conventions
+While working through this challenge, I revisited the differences between `arm32` and `arm64` assembly. My understanding is that 32-bit ARM uses the `r` series of registers, whereas 64-bit ARM uses the `x` series. I have not independently verified that distinction.
 
 # Solution
 
 ### Assembly
-The program adds the return values from `key1()`, `key2()`, and `key3()`, then compares the sum with the value I typed.  
-If they don't match, it won't show the flag.  
-So, read the attached `leg.asm`, work out the sum, and enter it.  
+The program adds the return values of `key1()`, `key2()`, and `key3()` and displays the flag only if the sum matches the input. I used the supplied `leg.asm` file to calculate that sum.
 
 The input must be a decimal integer.  
 
@@ -67,26 +63,25 @@ Dump of assembler code for function key3:
 End of assembler dump.
 ```
 
-These are just the parts that matter. This is `arm32`.  
-Anyway, if you can read assembly(i hope so), I think you only need to understand three ARM registers for this challenge: `lr`, `r0`, and `pc`.  
+The excerpts above show the relevant `arm32` instructions. Three registers are central to this calculation: `lr`, `r0`, and `pc`.
 
-- `lr` stores the address to return to—the `return address`.  
-- `r0` holds the function's return value, roughly like `rax`.  
-- `pc` holds the address of the next instruction, though it works a little differently in the ARM architecture.  
+- `lr` stores the return address.
+- `r0` holds the return value, much like `rax`.
+- `pc` is the program counter. On ARM, reading it does not necessarily yield the address of the next instruction.
 
-For the third point, this Stack Overflow post may help:  
+The following Stack Overflow discussion explains how ARM handles reads of `pc`:
 [A Stack Overflow explanation](https://stackoverflow.com/questions/24091566/why-does-the-arm-pc-register-point-to-the-instruction-after-the-next-one-to-be-e)
 
-### The Exact Values to Enter
-`key1()` is `0x00008ce4`, `key2()` is `0x00008d0c`, and `key3()` is `0x00008d80`. The Stack Overflow post above explains why. Anyway, that's about it.  
+### Calculating the Input
+Using the register behavior described above, I obtained `0x00008ce4` for `key1()`, `0x00008d0c` for `key2()`, and `0x00008d80` for `key3()`.
 
 This turned out to be a better review exercise than I expected.
 
-Umm, and this is how I solved it:
+I calculated the decimal sum with the following command:
 ```py
 python3 -c "a='0x00008ce4';b='0x00008d0c';c='0x00008d80';a=int(a,16);b=int(b,16);c=int(c,16);print(a+b+c)"
 108400
 ```
 
-me tend to write things down as they come to mind be like:  
-<a href="https://ibb.co/pv22DkNM"><img src="https://i.ibb.co/4ZWWy0CX/memeforpost.webp" alt="memeforpost" border="0"></a>
+The following image captures my habit of recording observations as they occur:
+<a href="https://ibb.co/pv22DkNM"><img src="https://i.ibb.co/4ZWWy0CX/memeforpost.webp" alt="A humorous illustration of my note-taking habits" border="0"></a>

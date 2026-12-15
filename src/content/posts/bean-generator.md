@@ -1,7 +1,7 @@
 ---
-title: "[Codegate Junior Preliminary Quals] bean-generator writeup"
+title: "[CODEGATE 2026 Junior Qualifiers] bean-generator Write-Up"
 published: 2026-03-29
-description: codegate2026 junior preliminaries
+description: Reverse engineering the image encryption scheme in the CODEGATE 2026 Junior bean-generator challenge.
 category: CTF
 tags: [CTF, writeup, codegate2026]
 draft: false
@@ -12,15 +12,14 @@ draft: false
 
 ## Problem Overview
 - **Category**: Rev
-- **Topic**: Cryptography Machine
+- **Topic**: Cryptographic transformations
 
 <!--more-->
 ---
 
 Because the program is large, the discussion abstracts away components that do not affect the result. The analysis also records several unsuccessful hypotheses because they clarify how the final model was obtained.
 
-If you open it with ghidra and go to entry -> main, the code is concise.
-The entry point itself is concise.
+Following the entry point to `main` in Ghidra reveals a short argument-handling routine.
 
 ---
 ## Static analysis
@@ -29,7 +28,7 @@ file prob
 # roughly prob: ELF 64-bit LSB pie executable, x86-64
 ```
 
-Below is part of `main()`.
+The following excerpt shows part of `main()`.
 ```c
   if (param_1 == 2) {
     FUN_00103360(local_48,param_2[1],&local_49);
@@ -54,43 +53,27 @@ Below is part of `main()`.
 ```
 
 C++-specific compiler artifacts initially made the decompilation difficult to interpret.
-And while trying to look at the huge amount of code, one by one, I came to my senses and left the static analysis to LLM.
+After examining the large codebase manually, I delegated part of the static analysis to a large language model (LLM).
 
-I feel this way these days, but if I use LLM together, I have to write relatively little code.
-Leaving long codes to LLM helps solve them quickly.
+This approach reduces the amount of code I write during a competition, but it also limits my implementation practice. When preparing a write-up, I therefore reconstruct the solution and review the generated code myself.
 
-This reduces the amount of direct implementation practice, so generated code still requires deliberate review.
-Therefore, when I write a review after the CTF is over, I make sure to restore it.
-
-When will I become an expert enough to pursue efficiency?
-
-If you summarize from `entry` to `main`, you can see that this is the part that receives the `PNG` file.
-
-First of all, the functions you need to know are static are connected to main.
+The program accepts a `PNG` file as input. Two functions called from `main` are central to the analysis:
 
 1. FUN_00103360
 2. FUN_00102670
 
-So, there are only two.
-Actually, there are other things you need to know, but that part is...
-
-I went for the short code `FUN_00103360` and
-My trusty colleague went into the remaining functions and analyzed them.
+I examined the shorter function, `FUN_00103360`, while a colleague analyzed the remaining functions.
 
 ---
 ### Function analysis
 #### `FUN_00102670`
-- Output file header: "BEAN" (4 bytes) + 0x01 (version 1 byte) = 5 bytes
-- Encryption key: hardcoded in.rodata 0x104280
-- Random seed: 3 bytes from /dev/urandom (2 bytes local_5c + 1 byte local_5a)
-read
+- Output header: the four bytes of "BEAN" followed by the version byte `0x01`, for a total of five bytes
+- Encryption key: a constant in `.rodata` at `0x104280`
+- Random seed: three bytes read from `/dev/urandom`, split between `local_5c` (two bytes) and `local_5a` (one byte)
 
-<a href="https://ibb.co/kd5SZqc"><img src="https://i.ibb.co/pmbLq4X/2026-03-29-195423.png" alt="2026-03-29-195423" border="0"></a>
+<a href="https://ibb.co/kd5SZqc"><img src="https://i.ibb.co/pmbLq4X/2026-03-29-195423.png" alt="Analysis of FUN_00102670" border="0"></a>
 
-The encryption method is
-AES-128 CTR
-
-`*puVar15 = 0x4e414542;` << This part is "BEAN"
+The function uses AES-128 in counter mode (CTR). The assignment `*puVar15 = 0x4e414542;` writes the string "BEAN".
 
 ```c
       std::ifstream::~ifstream((ifstream *)&local_268);
@@ -106,23 +89,15 @@ LAB_0010278f:
         local_5c = (undefined2)uVar14;
         local_5a = (byte)(uVar14 >> 0x10);
 ```
-Here, **lower 2 bytes of seed** and **upper 1 byte of seed** are determined.
-If you analyze it further, you can confirm that it is not saved separately in the file. ()
+The code determines the **lower two bytes** and **upper byte** of the seed. The output file does not store the seed separately.
 
-After that, you can see a suspicious 8-byte assignment.
-Hardcoded value... Then it is probably a key value? < This is how I expected and solved it.
-
-I did not know what the value was, and I couldn't remember anything about the algorithm used.
-
-What I knew was little endian, putting the "BEAN" string into a string object,
-Random seed generation, really... I was wondering what value it would be used for when encrypting it.
+An eight-byte assignment suggested that the constant might be key material. At this stage, I recognized the little-endian representation of "BEAN" and the seed generation routine, but had not yet identified the algorithm or the role of the seed.
 ```c
       local_318 = 0x9f2b5c7de8a9f1c4; // The decompiler presents this value with misleading endianness.
       uStack_310 = 0xde9312bba0d4e861;
 ```
 
-That value is here,
-This is the part where the lower 4 bytes are read.
+The following listing shows the underlying bytes, beginning with the low four bytes of the first value.
 ```h
                              DAT_00104280                                    XREF[1]:     encrypt_to_bean:00102828 (R)   
         00104280 c4??         C4h
@@ -144,8 +119,7 @@ This is the part where the lower 4 bytes are read.
 ```
 
 
-Whenever reversing, there are many parts that require some sense to control the flow.
-I do not want to go through all the trouble, so reversing is not a good idea in this case.
+Rather than reconstruct every branch of the control flow, I focused on the following loop.
 ```c
       do {
         uVar10 = *(uint *)((long)puVar23 + 0xc); 
@@ -165,65 +139,48 @@ I do not want to go through all the trouble, so reversing is not a good idea in 
         puVar23 = puVar24;
       } while (puVar24!= &local_278); // local_318 ~ local 278? = 40, 0x0a0, 160, 4increase by, 40th.
 ```
-The encryption process was right below it.
-
-From what I remember, it was probably during class when the teacher came to me and checked if I had done my homework.
-Before turning on the screen, copy it immediately, throw it to a reliable colleague, and write down the calculation request to be analyzed.
-
-I returned to the Hangul file I was writing and wrote down what I had in mind...
-I watched it for about 10 seconds from the side... I do not think there is anything more embarrassing than that time.
+The encryption routine follows this loop. I was working on the challenge during class and sent the code to a colleague for analysis shortly before my instructor checked my homework. I then returned to the document I was writing in Hangul. The instructor watched for about ten seconds, which I found particularly uncomfortable.
 
 `uVar10` produces a 4-byte result.
-Although it is a bit confusing, if you interpret it from the innermost **CONCAT11()**,
+My initial attempt to follow the nested operations from the innermost **CONCAT11()** proceeded as follows:
 
-- **lower 1 byte of `DAT_00104180`** and **higher 1 byte of `DAT_00104180`**
-- Combine **above result** and **lower 1 byte**
-- **Above result** and..
+- Combine the bytes obtained from `DAT_00104180` using the low and high bytes as indices.
+- Append the next lookup result.
+- Continue through the remaining concatenation.
 
-I was stuck trying to understand it this way.
-I thought that accessing an array was the same as accessing a table.
-Then I thought it was accessing the table randomly and overwriting the value.
-This is because I remember learning that there should be chaos in cryptography.
+This interpretation did not explain the purpose of the lookups. I initially assumed that the array accesses selected random table entries because I associated cryptography with randomness. I eventually described the operation as a sequence of substitutions:
 
-Fortunately, I came to my own conclusion based on this hypothesis.
-in order
+- Substitute the least significant byte.
+- Substitute the most significant (first) byte.
+- Substitute the second byte.
+- Substitute the third byte and apply XOR with the key.
 
-- Replace least significant byte
-- Replace the most significant byte (this is the first byte)
-- Substitute second byte
-- Third byte substitution + XOR with key
-
-I still did not understand this process.
-keep organizing
+The following expression summarizes the operation:
 ```c
 uVar10 = SubBytes(RotWord(uVar10)) ^ rcon[round];
 ```
 
-After it passes
+The next step constructs the counter block:
 
 ```c
 local_58 = ((ulong)CONCAT12(local_5a, local_5c) | 0x764e414542000000) ^ local_318;
 uStack_50 = ((ulong)(byteswap32(n) << 0x20 | 0x31)) ^ uStack_310;
 ```
-The above process is performed for each block n.
+The program repeats these operations for each block `n`.
 
 `0x764e414542000000 = "BEANv"`  
 
-The 16-byte counter block structure is
+The 16-byte counter block has the following layout:
 `3-byte seed + "BEANv" + 31 00 00 00 + n (block number)`
 
-Finally, the **AES round** takes place.
-I survived because it was standard AES-128.
-
-The output is
+The program then performs the standard **AES-128 rounds** and computes the output as follows:
 ```c
 for (uVar33 = uVar32; uVar33 < uVar25; uVar33++) {
     pcVar16[uVar33] = encrypted_byte[uVar33 - uVar32] ^ plaintext[uVar33];
 }
 ```
 
-I finally realized that this process is AES-128.
-After that, I quickly solved it.
+Once I recognized AES-128, I could summarize the parameters as follows:
 
 ```
 AES-128 CTR
@@ -233,54 +190,32 @@ AES-128 CTR
   seed:         /dev/urandom 3byte
 ```
 
-I was exhausted in many ways... Why did I need background knowledge in cryptography while solving a reversing problem...
-LLM did almost everything, but I felt that my knowledge was lacking while trying to catch up.
+Although the LLM performed much of the analysis, reconstructing the solution exposed gaps in my understanding of cryptography.
 
 
 #### `FUN_00103360`
-`param1` feels like a structure.
-The 0th index is a data pointer,
-The first index is the string length,
-In the second index...
-
-Those who know cpp will know how foolish I was.
-This function is simply the std::string sso constructor of cpp.
-Background knowledge is so important~~tlqkf~~
-I was analyzing it for no reason.
+I initially interpreted `param1` as a custom structure, with a data pointer at index 0 and the string length at index 1. I began investigating the next field before recognizing the C++ `std::string` constructor and its small string optimization (SSO). Familiarity with that representation would have saved considerable analysis time.
 
 ---
 ## Exploit
 
-First look at the **header** of flag.bean
-You can get the value `a55480c481daba941cc3acee8505bd23`.
-This is the **first** 16-bit ciphertext. I took this picture after passing the 'beanv' in front.
+After the **header** of `flag.bean`, the **first** ciphertext block is `a55480c481daba941cc3acee8505bd23`.
 
-The first problem is that there needs to be a seed, but there isn't one.
+The seed is missing from the file. Because the input is a PNG image, its signature provides known plaintext.
 
-The input file is PNG,
-Therefore, we will use the png header.
-
-Signature (PNG)
+PNG signature:
 ```hex
 89 50 4e 47 0d 0a 1a 0a
 ```
-It looks like
-And the fixed value is `IHDR header`, which is 13 bytes.
-Of these, if only 8 bytes are taken, which is a fixed value (in this problem),
+The `IHDR` chunk has a data length of 13 bytes. In this challenge, the eight fixed bytes following the signature complete the first block of known plaintext.
 
-`2c04ce838cd0a09e1cc3ace3cc4df971` << You will get this value. This is keystream.
+The corresponding keystream is `2c04ce838cd0a09e1cc3ace3cc4df971`.
 
-The encryption process is
+The relationship between the ciphertext, plaintext, and keystream is:
 ```txt
 keystream[0:16] = ciphertext[0:16] XOR plaintext[0:16]
 ```
-But,
-
-Since `keystream[0:16]` is `AES_encrypt(key, counter_block_0)`
-`counter_block_0 = AES_decrypt(key, keystream[0:16])`
-
-So, use the key you already know and the keystream to find the seed.
-This means that if you decrypt it, it will be released.
+Because `keystream[0:16]` equals `AES_encrypt(key, counter_block_0)`, the inverse relationship is `counter_block_0 = AES_decrypt(key, keystream[0:16])`. The known key and keystream therefore allow recovery of the seed.
 
 ```py
 from Crypto.Cipher import AES
@@ -290,16 +225,9 @@ cipher = AES.new(key, AES.MODE_ECB)
 counter_block_0 = cipher.decrypt(keystream_block0)
 print(counter_block_0.hex())
 ```
-There is a key/keystream to restore the counter block, so restore it.
+With the counter block recovered, I had the parameters needed for decryption. At this point, I understood why the challenge included `flag.bean`. Approximately 30 minutes had elapsed since the competition began, and one minute remained in class.
 
-Now that everything is in place, proceed with the decryption...
-Ah atlqkf it’s hard
-
-At this time, I understood why `flag.bean` had no choice but to be given. So, 30 minutes after the competition starts...
-1 minute before class ends, I
-The solver follows directly from these recovered parameters.
-
-<a href="https://ibb.co/mV2FbNwj"><img src="https://i.ibb.co/fzyGqD5g/2026-03-30-003317.png" alt="2026-03-30-003317" border="0"></a>
+<a href="https://ibb.co/mV2FbNwj"><img src="https://i.ibb.co/fzyGqD5g/2026-03-30-003317.png" alt="Bean Generator decryption result" border="0"></a>
 
 --- 
 
@@ -339,4 +267,4 @@ print(f'PNG magic ok: {plaintext[:8] == bytes([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1
 print(f'Saved to {output_path}')
 ```
 ---
-I will study hard so that my head does not explode like this again.
+This challenge highlighted the need for further study of cryptographic algorithms and C++ implementation details.

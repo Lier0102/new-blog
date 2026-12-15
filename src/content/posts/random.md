@@ -1,15 +1,15 @@
 ---
 title: "[pwnable.kr] random"
 published: 2026-09-26
-description: Solving a wargame challenge
+description: Examining the default seed of rand() and the XOR comparison in the pwnable.kr random challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
-# The Not-So-Random Random Challenge
+# Predictable Output in the `random` Challenge
 
-Here is the binary information.
+The binary has the following properties:
 
 ```bash
 arch     x86
@@ -42,7 +42,7 @@ subsys   linux
 va       true
 ```
 
-## Code
+## Source Code
 
 ```c
 #include <stdio.h>
@@ -68,13 +68,11 @@ int main(){
 
 # Solution
 
-The challenge is simple, and I solved it without looking anything up, so I'll explain it here.  
-Because the program never calls `srand()` before `rand()`, the seed defaults to `1`.  
-That means `rand()` returns the same value every time.  
-So, use `gdb` or `r2` to inspect `random` while the program is running, then XOR it with `0xcafebabe`.  
-That gives us the correct `key`.
+I solved this challenge without consulting external references. The key observation was that the program never calls `srand()` before `rand()`. The seed therefore defaults to `1`, and the first call to `rand()` returns the same value on each run.
 
-## A Quick Look at r2
+Inspecting `random` in `gdb` or `r2` and computing its XOR with `0xcafebabe` gives the required `key`.
+
+## Inspecting the Return Value in `r2`
 
 ```bash
 [0x74961b01c540]> aaa
@@ -152,8 +150,7 @@ hit breakpoint at: 0x5bb52253622f
 [0x5bb52253622f]>
 ```
 
-The value didn't look particularly large, so out of habit I checked `eax`.  
-Also, if you wanted to write a quick script instead of debugging dynamically, you could do this:
+Because the value appeared relatively small, I checked `eax` out of habit. A short script provides an alternative to inspecting the value in a debugger.
 
 ## Checking the Random Value
 
@@ -161,9 +158,7 @@ Also, if you wanted to write a quick script instead of debugging dynamically, yo
 python3 -c "import ctypes; libc = ctypes.CDLL('libc.so.6'); libc.srand(1); print(hex(libc.rand()))"
 ```
 
-Load the `ctypes` library, make sure you have a `libc.so.6` that matches the binary, and run it.  
-To put it loosely, you can run this on any **Linux** machine and submit the value to the remote service.  
-Usually, it will be `0x6b8b4567`.
+The command uses `ctypes` to load `libc.so.6`. On a **Linux** system with a matching library, the result can be used for the remote challenge. The usual value is `0x6b8b4567`.
 
 ## Exploit
 
@@ -183,10 +178,9 @@ p.sendline(str(sol).encode())
 p.interactive()
 ```
 
-While writing the code, I started to feel a little like an AI.  
-I was getting carried away, pleased with myself, so I asked `claude` << (I don't normally use it, but it was in agy, so I tried Opus 4.6 again after a long while) for suggestions.
+As I wrote the script, I noticed how much my approach resembled AI-generated code. I asked `claude` for suggestions. Although I rarely use it, Opus 4.6 was available in `agy`, so I tried it again after a long interval.
 
-And then...
+It proposed the following alternative:
 
 ```py
 from pwn import *
@@ -220,6 +214,4 @@ p.sendline(str(key).encode())
 p.interactive()
 ```
 
-Well... it's pretty generic. It feels like the kind of code you write when you get swept up in the whole vibe.  
-I don't know who teaches people to write like this. Still, shouldn't we put some thought into the scripts we write?  
-It made me reflect on how I write my own.
+I found the proposed version generic. Comparing it with my original script prompted me to reconsider how often I follow familiar patterns without examining whether they suit the problem.

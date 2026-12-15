@@ -1,13 +1,13 @@
 ---
-title: "[Codegate Junior Preliminary Quals] imagination writeup"
+title: "[CODEGATE 2026 Junior Qualifiers] imagination Write-Up"
 published: 2026-03-31
-description: Codegate Junior Preliminary
+description: An analysis of the MIPS code that validates input in the CODEGATE 2026 Junior imagination challenge.
 category: CTF
 tags: [CTF, writeup, codegate2026]
 draft: false
 ---
 
-# Imagination 
+# Imagination
 
 > Run the program in your imagination, like the imaginary animal unicorn!
 
@@ -18,16 +18,9 @@ draft: false
 <!--more-->
 ---
 
-VM. Virtual Machine.  
-I know very well how painful this topic is.
-It would be a lot of fun if we met while studying, but **if we met at CTF** it would be a different story.
+I enjoy studying virtual machines (VMs), but analyzing one **under competition time constraints** can be difficult. This challenge proved more approachable than I expected.
 
-Fortunately, this VM problem was not very difficult.
-
-**! The explanation will be given with the function/variable names renamed in advance.**
-Personally, I infer renaming function names is the most fun.
-
-Because that is the easiest.
+**The following analysis uses renamed functions and variables.** Inferring descriptive names is one of the simpler parts of reverse engineering and one I particularly enjoy.
 
 ---
 ## Static analysis
@@ -47,20 +40,17 @@ dynamically linked,..., stripped
     IBT:        Enabled
 ```
 
-But protection techniques were not that important.
+These binary protections had little bearing on the analysis.
 
 ---
 ### `main()`
-there is only one, but it is just for formality.
-
-First, up to 127 characters are input.
-And save the length.
+The analysis centers on `main()`. The function reads up to 127 characters and records the length of the input.
 ```c
   __printf_chk(2,"Input : ");
   __isoc99_scanf("%127s",local_128);
   sVar2 = strlen(local_128);
 ```
-The length is
+It then checks the input length:
 ```c
   if (sVar2!= 0x4e) {
     __printf_chk(2,"Incorrect input length");
@@ -68,10 +58,9 @@ The length is
     exit(1);
   }
 ```
-It must be `0x4e`, `78` in decimal.
+The required length is `0x4e` (`78` in decimal).
 
-Open `code.bin` provided in the problem for reading.
-Save the size of that file, that size + 1
+The program opens the supplied `code.bin` file for reading and determines its size.
 ```c
   __stream = fopen("./code.bin","r");
   if (__stream == (FILE *)0x0) {
@@ -84,10 +73,7 @@ Save the size of that file, that size + 1
   g_code_buf = malloc(sVar2 + 1);
 ```
 
-Allocate memory to `g_code_buf`.
-(Exception handling code is omitted here)
-
-Now I have to read the code...
+It allocates `g_code_buf` with one byte more than the file size, then reads the file into that buffer. The following excerpt omits error handling.
 
 ```c
   fseek(__stream,0,0);
@@ -95,29 +81,19 @@ Now I have to read the code...
   fclose(__stream);
 ```
 
-So I read it.
-
-**however...**
-
-suddenly unheard of
+**The next call was unexpected:**
 ```c
 iVar1 = uc_open(3,0x40000004,&local_130);
 ```
-I met `uc_open()`.
-My intuition told me that those 3 and 4 might be macro values.
-
-This is `ELF`, but the constant 0x40... does not seem to make sense.
-
-Search results
+I had not encountered `uc_open()` before. I suspected that its arguments represented macro values, as the constant `0x40000004` was difficult to interpret from the ELF metadata alone. Looking up the definitions yielded the following mapping:
 ```c
 uc_open(UC_ARCH_MIPS=3, UC_MODE_MIPS32|UC_MODE_BIG_ENDIAN=0x40000004, &uc)
 ```
 
-I found out that the value of the macro was like this.
-I saw the `MIPS` binary in the last ctf too...
+These values specify big-endian, 32-bit `MIPS` emulation. I had also encountered a `MIPS` binary in the previous CTF.
 
 ---
-#### branch
+#### Emulator initialization
 ```c
 if (iVar1 == 0) {...
 } else {
@@ -126,14 +102,9 @@ if (iVar1 == 0) {...
 }
 ```
 
-The next part looks like this.
+`uc_open()` creates a CPU emulator and returns a status code. This was my first encounter with this API. Despite my disappointing competition result, I learned a great deal from the exercise.
 
-`uc_open()` can be considered a function that creates and delivers a CPU emulator.
-I was quite surprised when I saw this for the first time.
-
-It appears is good because I get a lot from this CTF.
-My grades are not good, but...
-**Inside the if statement** there is the following code.
+**The success branch** contains the following code:
 
 ```c
     // input/Specify output area(input/Read results here)
@@ -197,7 +168,7 @@ My grades are not good, but...
   }
 ```
 
-The corresponding value is
+The comparison uses the following reference bytes:
 ```hex
                              DAT_001020e0                                    XREF[1]:     main:00101540(*)  
         001020e0 63??         63h    c
@@ -282,17 +253,11 @@ The corresponding value is
 ```
 
 
-It looks like this.
-
 ---
 
-#### `code.bin` << In the end, what is this?
+#### Interpreting `code.bin`
 
-Because the CPU architecture to be emulated earlier was mips.
-This one is also written in mips, so you can do it.
-
-Read the code using 32-bit, mips, and big-endian
-Analyzing:
+The emulator configuration indicates that `code.bin` contains 32-bit MIPS instructions in big-endian byte order. Reading the file in that format produced the following words:
 
 ```hex
 code.bin size: 0x70
@@ -326,7 +291,7 @@ code.bin size: 0x70
   0x6c: 0x00000000
 ```
 
-You can break it like this.
+I used the following Python snippet to read four bytes at a time:
 
 ```py
 import struct
@@ -335,12 +300,7 @@ for i in range(0, len(code), 4):
     print(f'  {i:#04x}: {w:#010x}')
 ```
 
-The code for reading 4 bytes at a time is as above.
-
-mips I have never read it, and I have not even looked it up properly.
-Since it was an urgent situation, I quickly passed on the above information.
-
-I got the following assembly:
+I had no prior experience reading MIPS assembly. Given the time constraints, I passed along the information above and obtained the following disassembly:
 ```mips
 0x00:  3c190100    lui     $t9, 0x100
 0x04:  24080000    li      $t0, 0
@@ -396,9 +356,7 @@ for (i = 0; i < 0x4e; i++) {
 }
 ```
 
-It feels like this.
-
-Since the above is implemented in Python and decryption is required, we will implement that part as well.
+The nested loops above summarize the transformation. The following Python implementation includes both the forward operation and its inverse.
 
 ```py
 def enc(data):
@@ -425,9 +383,6 @@ def dec(data):
 ```
 ---
 
-This was the easiest problem.
-I remember I solved this and sent the no more mips gif to Codegate Dico.
+I found this the easiest challenge of the competition. After solving it, I shared a “no more MIPS” GIF on the CODEGATE Discord server. I was slightly disappointed that it received no response.
 
-I was a little sad that there was no reaction to the gif.
-
-(I am learning a lot from Kanye West)
+(On a personal note, I have also been learning a great deal from Kanye West.)

@@ -1,7 +1,7 @@
 ---
 title: "[pwnable.kr] collision"
 published: 2026-09-23
-description: Solving a wargame challenge
+description: Deriving an input for the additive hash in the pwnable.kr collision challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
@@ -9,14 +9,11 @@ draft: false
 
 # Hash Collision
 A hash collision occurs when two different inputs—whether by accident or design—produce the same hash.  
-The challenge is `collision`.
+The `collision` challenge illustrates this property with an additive hash.
 
 # Solution
 
-We need an input that produces `0x21DD09EC` after passing through `check_password`.  
-The buffer passed in as a `const char *` is reinterpreted as an `int *`, and the five integers are added together to determine `res`.  
-Therefore, we can work backward to find an input that makes `res` equal to `0x21DD09EC`.  
-There are probably several valid inputs. Here, I found one by reversing the logic of `check_password`.  
+The objective is to find an input for which `check_password` returns `0x21DD09EC`. The function reinterprets the `const char *` buffer as an `int *` and stores the sum of five integers in `res`. Several inputs may satisfy this condition. I derived one by working backward from the target sum.
 ```c
 // check_password
 unsigned long hashcode = 0x21DD09EC;
@@ -32,7 +29,7 @@ unsigned long check_password(const char* p){
 }
 ```
 
-Since the value is split across five additions, I checked whether adding the quotient five times would work:  
+I first checked whether five equal integers could sum to the target:
 ```py
 ✗ python3
 Python 3.14.7 (main, Aug  5 2026, 10:29:49) [Clang 21.0.0 (clang-2100.1.1.101)] on darwin
@@ -45,10 +42,9 @@ Type "help", "copyright", "credits" or "license" for more information.
 >>>
 ```
 
-Because of this, calculate `0x21DD09EC // 0x5`, then use that value four times.  
-Then use `0x21DD09EC // 0x5 + 0x21DD09EC % 0x5` for the last value.  
+Division by five leaves a remainder of four. I used `0x21DD09EC // 0x5` for the first four values and `0x21DD09EC // 0x5 + 0x21DD09EC % 0x5` for the fifth.
 
-I verified it as follows.  
+I used the following program to verify the resulting values:
 ```c
 // solve.c
 #include <stdio.h>
@@ -81,9 +77,9 @@ int main(int *argc, char **argv) {
 }
 ```
 
-Connect to the server (`nc pwnable.kr 10002` as of this writing), then run the following command.
+At the time of writing, I connected to the challenge server with `nc pwnable.kr 10002` and ran the following command:
 ```py
 ./col "$(python3 -c 'import struct, sys; q, r = divmod(0x21DD09EC, 5); sys.stdout.buffer.write(struct.pack("<I", q) * 4 + struct.pack("<I", q + r))')"
 ```
 
-That was fun.
+I particularly enjoyed the arithmetic aspect of this challenge.

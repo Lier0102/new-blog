@@ -1,0 +1,40 @@
+---
+import { getCategoryList } from '../../utils/content-utils';
+import { url } from '../../utils/url-utils';
+
+const categories = await getCategoryList();
+const total = categories.reduce((sum, category) => sum + category.count, 0);
+---
+<nav class="categories" aria-label="Post categories">
+	<a href={url('/archive/')}>All <span>{total}</span></a>
+	{categories.map(category => (
+		<a href={category.url}>{category.name} <span>{category.count}</span></a>
+	))}
+</nav>
+<style>
+	.categories {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1rem;
+		border-bottom: 1.5px solid var(--ink);
+		font: 700 13px/1.4 var(--mono);
+	}
+	.categories a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		gap: .4em;
+		overflow-wrap: anywhere;
+	}
+	.categories span {
+		background: var(--ink);
+		color: var(--cream);
+		padding: .1em .4em;
+		font-size: 11px;
+	}
+	.categories a:is(:hover, :focus-visible, [aria-current]) {
+		text-decoration: underline 2px;
+		text-underline-offset: 4px;
+	}
+	.categories a[aria-current] span { background: var(--pink); color: var(--ink); }
+</style>

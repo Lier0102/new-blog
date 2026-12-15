@@ -1,21 +1,21 @@
 ---
-title: "[UTCTF] Jail Break writeup"
+title: "[UTCTF] Jail Break Write-up"
 published: 2026-03-15
 description: An analysis of the UTCTF Python sandbox and filter bypass.
 category: CTF
 tags: [CTF, writeup, pyjail, utctf]
 draft: false
 ---
-# UTCTF - Jail Break 
+# UTCTF: Jail Break
 
 ## Problem Overview
 
 - **Category**: Misc (Python Jail)
-- **Topic**: Python sandbox escape + keyword filter bypass
+- **Topic**: Python sandbox escape and keyword filtering
 
-### Problem file (`jail.py`)
+### Challenge Source (`jail.py`)
 
-Just looking at the core structure:
+The following excerpt shows the main components of the sandbox:
 
 ```python
 _ENC = [0x37, 0x36, 0x24,...]
@@ -46,19 +46,15 @@ while True:
 ```
 ---
 
-## analyze
+## Analysis
 
-### Step 1: Where is the flag?
+### Step 1: Locating the Flag
 
-The `_secret()` function XORs the `_ENC` array into `_KEY(0x42)`.
-And this function is registered as `"_secret": _secret` in `GLOBALS`
-That is, if `_secret()` can be called from inside the jail, the flag
+The `_secret()` function applies XOR to each byte of `_ENC` using `_KEY` (`0x42`). The entry `"_secret": _secret` in `GLOBALS` makes this function available inside the sandbox. Calling it returns the flag.
 
-### Step 2: Why cannot I make a direct call?
+### Step 2: Why Direct Calls Are Blocked
 
-`BANNED` list includes `"secret"`
-The filter checks **the entire input string** with `word in code.lower()`,
-If there is a substring named `secret` somewhere in the input, it will be blocked unconditionally.
+The `BANNED` list includes `"secret"`. The filter checks **the entire input string** using `word in code.lower()`, so it blocks any input containing the substring `secret`, regardless of case.
 
 ```
 >>> _secret()          # BLOCKED - 'secret' include
@@ -67,28 +63,25 @@ If there is a substring named `secret` somewhere in the input, it will be blocke
 >>> '_' + 'secret'     # BLOCKED - 'secret' include
 ```
 
-### Step 3: How to bypass the filter
+### Step 3: Runtime String Construction
 
-The filter checks **source code strings**, not **strings created at runtime**.
+The filter examines **source text**, not **strings created at runtime**.
 
-In other words, it can be bypassed by combining characters with `chr()` and creating the string `_secret` **at runtime**.
+The following expression illustrates how `chr()` and string concatenation can construct `_secret` **at runtime**.
 
 ```
 '_secret' = chr(95) + 'se' + 'cret'
 ```
 
-- `chr(95)` = `_` (underscore)
-- `'se'` = `s`, `e` (each not in BANNED)
-- `'cret'` = `c`, `r`, `e`, `t` (each not in BANNED)
+- `chr(95)` produces `_` (an underscore).
+- `'se'` contains `s` and `e`, neither of which appears individually in `BANNED`.
+- `'cret'` contains `c`, `r`, `e`, and `t`, none of which appears individually in `BANNED`.
 
-At the time of the check, there is no `secret` in the source string, so it passes.
-At execution time, `chr(95)+'se'+'cret'` = `_secret` is created.
+The source passes the check because it does not contain the contiguous substring `secret`. At runtime, `chr(95)+'se'+'cret'` evaluates to `_secret`.
 
-### Step 4: Access GLOBALS with vars()
+### Step 4: Accessing `GLOBALS` with `vars()`
 
-`SAFE_BUILTINS` to `vars` is allowed
-`vars()` returns the namespace of the current execution context as a dict,
-It runs as `exec(code, GLOBALS)`, so `vars()` soon becomes `GLOBALS`
+`SAFE_BUILTINS` includes `vars`. With no arguments, `vars()` returns the current namespace as a dictionary. Because the sandbox executes the code with `exec(code, GLOBALS)`, that dictionary is `GLOBALS`.
 
 ```python
 vars()['_secret']   # == GLOBALS['_secret'] == _secret function
@@ -97,20 +90,20 @@ vars()['_secret']() # == _secret() call
 
 ---
 
-## Final payload
+## Final Payload
 
 ```python
 print(vars()[chr(95)+'se'+'cret']())
 ```
 
-To disassemble:
-1. `chr(95)` → `'_'`
-2. `chr(95)+'se'+'cret'` → `'_secret'` (combination at runtime)
-3. `vars()['_secret']` → `_secret` function object
-4. `vars()['_secret']()` → Call `_secret()` --> Return flag
-5. `print(...)` → Output
+The expression evaluates as follows:
+1. `chr(95)` returns `'_'`.
+2. `chr(95)+'se'+'cret'` produces `'_secret'` at runtime.
+3. `vars()['_secret']` retrieves the `_secret` function object.
+4. `vars()['_secret']()` calls `_secret()` and returns the flag.
+5. `print(...)` displays the result.
 
-### Check filter passes
+### Verifying the Filter Result
 
 ```python
 BANNED = ['import','os','sys','system','eval','open','read',
@@ -123,7 +116,7 @@ blocked = any(word in payload.lower() for word in BANNED)
 
 ---
 
-## Execution result
+## Execution Result
 
 ```
 ==================================================
@@ -137,7 +130,7 @@ utflag{py_ja1l_3sc4p3_m4st3r}
 
 ---
 
-## FLAG
+## Flag
 
 ```
 utflag{py_ja1l_3sc4p3_m4st3r}
@@ -145,10 +138,9 @@ utflag{py_ja1l_3sc4p3_m4st3r}
 
 ---
 
-## Bonus: If you could read the file directly
+## Alternative: Decoding the Flag from the Source
 
-If you can directly access the `jail.py` source code without a server,
-Calculate `_ENC` and `_KEY` as is
+With direct access to `jail.py`, I could compute the flag locally from `_ENC` and `_KEY` without connecting to the server.
 
 ```python
 _ENC = [0x37, 0x36, 0x24, 0x2e, 0x23, 0x25, 0x39, 0x32, 0x3b, 0x1d,
@@ -161,28 +153,28 @@ print(''.join(chr(b ^ _KEY) for b in _ENC))
 
 ---
 
-## Summary of key points
+## Summary
 
-| Item | Content |
+| Item | Finding |
 |---|---|
-| flag location | `GLOBALS['_secret']()` call result |
-| Filter method | Check banned word **substring** in input string |
-| Filter Bypass | `chr()` + keyword combination at runtime with string splitting |
-| namespace access | `vars()` → Return `GLOBALS` dict → Access function with key `['_secret']` |
-| Key Lessons | Source string filter can be bypassed with **runtime string generation** |
+| Flag location | Return value of `GLOBALS['_secret']()` |
+| Filter | Checks the input for prohibited **substrings** |
+| Filter bypass | Combines `chr()` with string fragments at runtime |
+| Namespace access | `vars()` returns the `GLOBALS` dictionary, where `['_secret']` identifies the function |
+| Key observation | **Runtime string generation** can bypass a filter that examines only source text |
 
 ---
 
-## PyJail Collection of common evasion techniques
+## Common PyJail Filter Bypasses
 
-### 1. `chr()` combination
+### 1. Combining Characters with `chr()`
 
 ```python
 # 'os' detour
 __import__(chr(111)+chr(115))           # chr(111)='o', chr(115)='s'
 ```
 
-### 2. Split string
+### 2. Splitting Strings
 
 ```python
 # 'system' detour
@@ -190,21 +182,21 @@ __import__(chr(111)+chr(115))           # chr(111)='o', chr(115)='s'
 's'+'y'+'s'+'t'+'e'+'m'
 ```
 
-### 3. `__class__.__mro__` chain (restore builtins)
+### 3. Recovering Built-ins Through the `__class__.__mro__` Chain
 
 ```python
 # object → Access risk classes with subclass navigation
 ().__class__.__mro__[-1].__subclasses__()
 ```
 
-### 4. Utilizing `getattr`
+### 4. Using `getattr`
 
 ```python
 # Construct the attribute name as a string to bypass the filter.
 getattr(some_obj, 'dange'+'rous_method')()
 ```
 
-### 5. Utilize `f-string` or `format`
+### 5. Using an `f-string` or `format`
 
 ```python
 # Runtime string generation
@@ -213,14 +205,12 @@ f"{'sec'+'ret'}"
 
 ---
 
-## Study more related concepts
+## Related Topics
 
-- **Python Sandbox Escape**: Understanding `__builtins__`, `__class__`, `__mro__` chains
-- **SSTI (Server-Side Template Injection)**: Similar runtime escape concept.
-- **AST-based filter**: More powerful filter than string check, node check after `ast.parse()`
+- **Python sandbox escapes**: The roles of `__builtins__`, `__class__`, and `__mro__` chains.
+- **Server-side template injection (SSTI)**: A related form of runtime escape.
+- **AST-based filtering**: Inspecting nodes after `ast.parse()` provides more control than checking strings alone.
 
-This review was written by `GPT`.
+`GPT` wrote this review.
 
-There were two possible solutions, and I came across this problem while looking at cryptography problems.
-The only thing that came to mind was the XOR approach, so I solved it that way and came up with a new solution while writing the review.
-So, you can say that you have come to know Inten.
+I encountered the challenge while looking for cryptography problems. Of the two solutions, only the XOR approach occurred to me initially, and I used it to solve the challenge. While preparing this review, I identified the second approach and came to understand what I believe was the intended solution.

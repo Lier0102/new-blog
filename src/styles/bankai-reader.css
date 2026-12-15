@@ -20,6 +20,12 @@
 .reader-topic { min-width: 0; color: #514b48; overflow-wrap: anywhere; }
 .reader-topic a:is(:hover,:focus-visible), .reader-board-link:is(:hover,:focus-visible) { text-decoration: underline; }
 .reader-byline time { margin-left: auto; white-space: nowrap; color: #514b48; }
+.reader-lang { display: inline-flex; align-items: center; gap: 6px; }
+.reader-lang a, .reader-lang span[aria-current] { padding: 3px 1px; }
+.reader-lang a { color: #514b48; }
+.reader-lang a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+.reader-lang span[aria-current] { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.reader-lang-sep { color: #c9bfb2; }
 .post-reader .reader-title, .reader-prose.uses-markdown-title > h1:first-child, .reader-prose.uses-markdown-title > section:first-child > h1:first-child {
   margin: 13px 0 20px;
   padding-bottom: 17px;

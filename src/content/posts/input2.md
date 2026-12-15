@@ -1,15 +1,14 @@
 ---
 title: "[pwnable.kr] input2"
 published: 2026-09-27
-description: Solving a wargame challenge
+description: An analysis of the five input validation stages in the pwnable.kr input2 challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
 # input2
-This was much like the other challenges that check your input values.  
-There were several different ways to provide the inputs, though, so I learned quite a bit.  
+Like several earlier challenges, `input2` checks for specific input values. The variety of input channels made this exercise particularly instructive.
 
 # Binary Information
 ```bash
@@ -44,12 +43,11 @@ subsys   linux
 va       true
 ```
 
-Nothing looks unusual. I took it as a hint to just get the inputs right.  
+The binary metadata showed nothing unusual, so I focused on the input requirements.
 
-## Looking at the Code
+## Input validation
 
-I kept only the parts that matter.  
-These are the checks the program performs.
+The following excerpt isolates the checks performed by the program.
 ```c
 ...
 // input2.c
@@ -105,18 +103,15 @@ int main(int argc, char* argv[], char* envp[]){
 }
 ```
 
-I'd mostly used Python for simple scripts, CTFs, and small problems. Lately, tho...    
+Before this exercise, I had used Python mainly for short scripts, CTF challenges, and small programming problems.
 
-The Python script runs directly after connecting to the server with `nc`, so there isn't much else to think about there.  
-For the program's arguments, I could pass them when creating the process with `pwntools`'s `process()`.  
+After connecting to the server with `nc`, I ran the Python script directly. The `process()` function in `pwntools` accepts the program arguments at process creation.
 
-I could handle input through `stdin` and `stderr` with the `os` library,  
-and pass `env` to `process()` from `pwntools` as well.  
+I used the `os` module to supply input through `stdin` and `stderr` and passed the environment to `process()` through `env`.
 
-I got stuck because I missed the socket-handling part in the middle. It connects to the port stored in `argv['C']`.  
-I only fixed that later...  
+I initially overlooked the socket-handling code. The client must connect to the port specified in `argv['C']`.
 
-After going in circles, here's the flow I ended up with:  
+The resulting sequence was as follows:
 
 ```text
 // If I label this as Markdown 'text', people might say an AI added it, but it didn't.
@@ -173,5 +168,4 @@ s.close()
 p.interactive()
 ```
 
-I even looked something up on Stack Overflow for the first time in a while. I'm kind of a pro now, huh...  
-Then again, wondering if anyone still uses stack overflow these days...
+For the first time in a while, I consulted Stack Overflow during the implementation. The experience made me curious about how widely developers still use it.

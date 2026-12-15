@@ -1,17 +1,16 @@
 ---
 title: "[STUDY] Stack Pivot"
 published: 2026-09-07
-description: A quick stack pivot exercise
+description: A review of stack pivoting with the pivot binary and libpivot.so.
 category: CTF
 tags: [study]
 draft: false
 ---
 
-# Stack Pivot?!
-While solving `validator_revenge` on Dreamhack after a long break, it suddenly hit me:  
-I'd forgotten how to bend the stack.  
+# Stack Pivoting
+When I returned to Dreamhack after a long break, I realized while solving `validator_revenge` that I had forgotten how to pivot the stack.
 
-In this post, I'll take a quick look at **Stack Pivot**.
+This exercise reviews **stack pivoting**.
 
 # Binary Information
 ```bash
@@ -38,33 +37,29 @@ $ checksec --file=./pivot
     Stripped:   No
 ```
 
-The provided description reads as follows.
+The challenge description includes the following note:
 > Important!
 This challenge imports a function named foothold_function() from a library that also contains a ret2win() function.
 
-Let's open it in IDA right away.  
-<a href="https://ibb.co/LzwXnLHd"><img src="https://i.ibb.co/7Jcd2wLt/Screenshot-2026-09-07-at-9-26-10-AM.png" alt="Screenshot-2026-09-07-at-9-26-10-AM" border="0"></a>
+I examined the binary in IDA.
+<a href="https://ibb.co/LzwXnLHd"><img src="https://i.ibb.co/7Jcd2wLt/Screenshot-2026-09-07-at-9-26-10-AM.png" alt="IDA view of the challenge binary during function analysis" border="0"></a>
 
-<a href="https://ibb.co/B2M9MZyC"><img src="https://i.ibb.co/4RrHrT8V/Screenshot-2026-09-07-at-9-28-18-AM.png" alt="Screenshot-2026-09-07-at-9-28-18-AM" border="0"></a>
+<a href="https://ibb.co/B2M9MZyC"><img src="https://i.ibb.co/4RrHrT8V/Screenshot-2026-09-07-at-9-28-18-AM.png" alt="Second IDA view of the functions called during normal execution" border="0"></a>
 
-`main()` and `pwnme()` can be seen in the screenshots.  
-These are the only two called during normal execution.  
+The screenshots show `main()` and `pwnme()`, the only two functions called during normal execution.
 
-<a href="https://ibb.co/XfWSJyG9"><img src="https://i.ibb.co/vCcZzsMb/Screenshot-2026-09-07-at-9-29-45-AM.png" alt="Screenshot-2026-09-07-at-9-29-45-AM" border="0"></a>
+<a href="https://ibb.co/XfWSJyG9"><img src="https://i.ibb.co/vCcZzsMb/Screenshot-2026-09-07-at-9-29-45-AM.png" alt="Imports view showing foothold_function()" border="0"></a>
 
-We can see `foothold_function()` under `Imports`. The description wasn't lying.  
+The `Imports` view lists `foothold_function()`, as the challenge description indicates.
 
-<a href="https://ibb.co/yc4kfFX6"><img src="https://i.ibb.co/YF0dRB3c/Screenshot-2026-09-07-at-9-33-22-AM.png" alt="Screenshot-2026-09-07-at-9-33-22-AM" border="0"></a>
+<a href="https://ibb.co/yc4kfFX6"><img src="https://i.ibb.co/YF0dRB3c/Screenshot-2026-09-07-at-9-33-22-AM.png" alt="Library analysis showing ret2win()" border="0"></a>
 
-The `ret2win()` function is there as well.  
+The library also contains `ret2win()`.
 
-Because `foothold_function()` has not been called yet, we first need to call the imported function.  
-Once the dynamic linker resolves its `.got.plt` entry, we'll be able to read the actual address of `foothold_function()`, hmm..  
-Then we can read the address in that GOT entry, add the offset from `foothold_function()` to `ret2win()`, and redirect execution there.
+The program has not yet called `foothold_function()`. The first call allows the dynamic linker to resolve its `.got.plt` entry. I could then read the address of `foothold_function()` from that entry, add the offset to `ret2win()`, and redirect execution to the resulting address.
 
-<a href="https://ibb.co/ns92wFCw"><img src="https://i.ibb.co/TB6XwsLw/Screenshot-2026-09-07-at-10-13-40-AM.png" alt="Screenshot-2026-09-07-at-10-13-40-AM" border="0"></a>
+<a href="https://ibb.co/ns92wFCw"><img src="https://i.ibb.co/TB6XwsLw/Screenshot-2026-09-07-at-10-13-40-AM.png" alt="Analysis of the input and pivot address" border="0"></a>
 
-The first input lets us write data at the address we'll pivot to. It also prints that address, so keep it handy,  
-then load the pivot address into `rsp` during the BOF. The `pop rax` + `xchg` gadgets make this possible.
+The program prints the pivot address and stores the first input there. During the buffer overflow, the `pop rax` and `xchg` gadgets allow that address to be loaded into `rsp`.
 
-It had been a while, so my exploit code went through several revisions. Those LLM wizards have gotten way too smart..
+After the break, I needed several revisions to complete the exploit. I was also struck by how much the capabilities of large language models had improved.

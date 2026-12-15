@@ -1,26 +1,22 @@
 ---
 title: "[pwnable.kr] passcode"
 published: 2026-09-25
-description: Solving a wargame challenge
+description: Stack frame reuse and incorrect scanf arguments in the pwnable.kr passcode challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
-# Stack Frame
-Honestly, it feels like a slightly different concept is at work here.  
-Still, I think it comes down to understanding stack frames. That's why I emphasized `stack frame`, too.  
+# Stack Frame Reuse
+Although several concepts contribute to the solution, understanding how the two functions use their stack frames was central to my analysis.
 
 # Solution
 ## Key Points
-The problem is simple.  
-`stack-frame layout`, `value to write`, `target address`, and `code reuse`.  
-Those four ideas seemed to matter most.  
+I focused on four questions: how the stack frames overlap, what value to write, which address to target, and which existing code to reuse.
 
-I've barely used `Radare2`, but I'm going to make it my main debugger from now on.  
-It looks like the best option. I stayed away from it before because it felt difficult.  
+I had rarely used `Radare2` because of its learning curve. I now consider it the best fit for my work and plan to use it as my primary debugger.
 
-The protections and basic information are as follows:  
+The binary has the following properties and protections:
 ```bash
 [*] '***/passcode'
     Arch:       i386-32-little
@@ -32,7 +28,7 @@ The protections and basic information are as follows:
 ```
 
 ## Code Analysis
-Let's look through the code.  
+The analysis follows the order in which `main()` calls the two functions.
 
 ### 1. `main()`
 ```c
@@ -44,8 +40,7 @@ int main(){
 }
 ```
 
-`main()` calls two functions. What matters is that they are called one after the other from the same caller.  
-Looking at just those calls in assembly:  
+The important detail is that `main()` calls `welcome()` and `login()` in immediate succession, as the assembly shows:
 
 ```asm
 ...
@@ -55,7 +50,7 @@ Looking at just those calls in assembly:
 ...
 ```
 
-There is no meaningful change to `esp` between them, either.
+There is no intervening adjustment to `esp`.
 
 ### 2. `welcome()`
 ```c
@@ -66,7 +61,7 @@ void welcome(){
     printf("Welcome %s!\n", name);
 }
 ```
-It simply reads up to 100 characters. Since it uses `%s`, I can feed it `raw bytes` too. That's all I mean,,  
+The function reads up to 100 characters. The `%s` conversion also accepts raw bytes.
 
 ### 3. `login()`
 ```c
@@ -94,19 +89,16 @@ void login(){
     }
 }
 ```
-Only a few lines matter here, but I included the whole function so you can share my initial confusion.  
-Simply put, both `scanf` calls are missing the `&` (ampersand), yet the function carries on as if nothing is wrong and follows them with a perfectly plausible `if` branch..  
-I was confused. It was honestly a little terrifying.
-# What Is This?
-It was too strange to be accidental, and for the first time in a while, it got me thinking in interesting directions.  
+I included the full function because its control flow initially obscured the error. Both `scanf` calls omit the address-of operator (`&`), yet the subsequent `if` statement looks like an ordinary passcode check.
+
+# Interpreting the Missing Address Operators
+The repeated omission appeared deliberate. To understand its effect, I compared the two stack frames.
 
 ## Plan
-First, let's look at the two functions called from `main()`: `welcome` and `login`.  
-There is no `esp` adjustment between the two calls, and their prologues place the stack frames at nearly the same location. Nothing special realigns the stack.  
+`main()` makes no adjustment to `esp` between the calls to `welcome` and `login`. The function prologues place their stack frames at nearly the same location without additional realignment.
 More importantly, local variables in both functions are addressed at fixed offsets from `ebp`.  
 
-Below is the relevant assembly. Take a moment to look it over. The key details are the `offsets`, particularly where each `scanf` expects its local variable.  
-There is also an in-binary `system` call with argument-setup instructions I can reuse. And because the binary is `NO PIE`, its addresses are fixed.  
+The relevant offsets in the assembly below are those of the local variables used by each `scanf` call. The binary also contains a reusable `system` call sequence, including the instructions that prepare its argument. Because the binary was built without PIE, those addresses are fixed.
 ```asm
 0x080490e0]> pdf @ sym.welcome
             ; CALL XREF from main @ 0x8049390
@@ -239,20 +231,13 @@ There is also an in-binary `system` call with argument-setup instructions I can 
 [0x080490e0]> 
 ```
 
-A `system` call sequence already present in the binary,  
-an arbitrary write,  
-a 100-byte input whose buffer reaches into the next function's stack frame,  
-`No PIE`,  
-and an `fflush()` call sitting suspiciously between the two inputs.  
+Five observations informed the solution: the existing `system` call sequence, the arbitrary write, the overlap between the 100-byte input buffer and the next stack frame, the absence of PIE, and the call to `fflush()` between the two inputs.
 
-Putting these five facts together, the path was fairly clear:  
-overwrite `fflush()`'s GOT entry with the address of the `system` call sequence, so the next `fflush()` executes just the part that reads the `flag` file..  
-That was the idea.  
+My plan was to replace the GOT entry for `fflush()` with the address of the `system` call sequence. The next call to `fflush()` would then run the code that reads the `flag` file.
 
-To make this work, `passcode1` needs to contain **a target address**—here, the GOT entry for `fflush()`—and `welcome()`'s `name` buffer must be close enough to overwrite it within the 100-byte input.  
+This required `passcode1` to hold **the target address**, in this case the GOT entry for `fflush()`. The location of `passcode1` had to fall within the 100 bytes accessible through the `name` buffer in `welcome()`.
 
-Starting from `name`, overwrite `passcode1` with that GOT address. Then, when `login()` reads `passcode1`,  
-it writes the address of the `system` call sequence to that target, causing the code that reads the `flag` file to run. I think that sums it up.  
+The input to `welcome()` placed the GOT address in the space later occupied by `passcode1`. When `login()` read the first passcode, it wrote the address of the `system` call sequence to that destination.
 
 ## Exploit
 ```py
@@ -279,10 +264,9 @@ p.sendline(str(system).encode())
 
 p.interactive()
 ```
-Come to think of it, I think I've been using `slog()` ever since I saw it in some Dreamhack lecture.  
-It just clicked, and I made a point of remembering it because I did not want to forget the helper.  
+I first encountered `slog()` in a Dreamhack lecture, as I recall. I found the helper useful enough to commit it to memory and have used it since.
 
-# Aside
+# Strings and Imports
 ```bash
 [0x080490e0]> iz
 [Strings]
@@ -318,10 +302,6 @@ nth vaddr      bind   type   lib name
 12  0x080490d0 GLOBAL FUNC       __isoc99_scanf
 ```
 
-And `r2` makes it this easy to inspect the `GOT table` and `strings` list!! That's ridiculously cool.  
-Whoa.
+I found `r2` particularly convenient for inspecting the `GOT` and the list of strings.
 
-) Edit  
-Oh, right.  
-Unlike `%s`, which treats its input as `raw bytes`, `%d` parses a base-10 integer,  
-so I need to send `str(value).encode()`. Then it recognizes the value as a number and works. This almost made my brain freeze for a second.
+**Input format clarification:** Unlike `%s`, which accepts raw bytes, `%d` parses a base-10 integer. I therefore sent `str(value).encode()` so that `scanf` would interpret the input as a number.

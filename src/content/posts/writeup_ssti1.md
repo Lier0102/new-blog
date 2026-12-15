@@ -1,28 +1,19 @@
 ---
-title: "[STUDY] Studying an SSTI Challenge"
+title: "[STUDY] Server-Side Template Injection in Jinja2"
 published: 2026-08-29
-description: Getting back into wargames with some SSTI practice
+description: A study of how a web application firewall and a Jinja2 application interpret HTTP request bodies.
 category: CTF
 tags: [study]
 draft: false
 ---
 
-# SSTI ?!
-Calling it "web hacking" doesn't sound all that cool..  
-So I'll just say I've taken an interest in web security.  
-
-It's been a little over a month since I last solved a wargame..
-So I decided to write up one I worked through.  
-I don't plan to reveal where the challenge came from. As long as it's fun, what else matters? At least for this one,,
+# Server-Side Template Injection
+I recently developed an interest in web security. After a little over a month away from wargames, I returned to a challenge that I particularly enjoyed. I have chosen not to identify its source.
 
 # Summary
-External user -> WAF -> Flask App  
-There is a service with the flow shown above.  
+External user -> WAF -> Flask application
 
-The story isn't important here, so I'll just spoil it.  
-It's an SSTI challenge about Jinja2 template rendering.
-
-A more concrete diagram looks like this:  
+The challenge concerns server-side template injection (SSTI) in Jinja2. The following diagram shows the request path in more detail:
 ```
 client
   │ TCP/8080
@@ -36,29 +27,27 @@ aiohttp /preview
 Jinja2 template rendering
 ```
 
-Find the vulnerable part in `app.py`. Since the `WAF` checks only a small set of patterns,
-you just need to craft a payload that contains none of them.
+The vulnerable code was in `app.py`. The `WAF` checked only a small set of patterns, so the challenge was to construct a payload that matched none of them.
 
 # Exploit Details
-### 1.
+### 1. Template Rendering and Request Inspection
 
-`app.py` contained
+The relevant logic in `app.py` was:
 ```py
 source = body.decode("utf-8")
 rendered = jinja_env.from_string(source).render()
 ```
-(The real code wrapped this in `try`/`except`, but without the exception handling, its behavior is equivalent to the two lines above.)
+The original code included `try`/`except` handling. The excerpt omits that handling but retains the rendering logic.
 
-The flag location written in the `Dockerfile` was as follows:  
+The `Dockerfile` specified the location of the flag:
 ```Dockerfile
 COPY flag /flag
 RUN chmod 444 /flag
 ```
 
-After speedrunning some static analysis of `waf_guard`,  
-I followed the **xrefs** to `recv` in IDA.  
+During my initial static analysis of `waf_guard`, I followed the **cross-references** to `recv` in IDA.
 
-The reason was that  
+The output of `strings` included the following names:
 ```bash
 socket, bind, listen, accept, connect
 poll, recv, send, close
@@ -66,69 +55,51 @@ fork, waitpid
 memcpy, strtol
 ```
 
-`strings` turned up keywords like these. Given that this was a `WAF`, and based on the `Dockerfile` and the **provided POSIX shell script**,
-it was pretty clear that the real question was how to get past the code around `recv`,,  
-Things like `bind`, `listen`, and `accept` could only come later,,  
+These names, the `Dockerfile`, and the **provided POSIX shell script** suggested that the code surrounding `recv` was the most relevant part of the `WAF`. I deferred examination of `bind`, `listen`, and `accept`.
 
-I won't explain why. It's the kind of background knowledge you can easily look up,
+### 2. Filter Structure
+I identified the following functions in `IDA`:
 
-### 2.
-This is what I found while looking around in `IDA`.
 | Address | Role |
 |---|---|
 | `0x1289` | Compare the input against one encoded blacklist pattern |
 | `0x12C6` | Search for all 12 blacklist patterns at every input position |
-| `0x13E4` | Create the listen socket |
+| `0x13E4` | Create the listening socket |
 | `0x1545` | Connect to the upstream server |
 | `0x15F5` | Perform streaming WAF inspection and preserve the previous 15 bytes |
 | `0x173E` | `send_all` |
 | `0x17B2` | `poll()`-based bidirectional relay |
 | `0x18FE` | `main` |
 
-I won't spell it all out in detail and will move on. After all, I should probably admit I didn't solve this one entirely by myself.  
-Just like your typical basic reversing challenge, it compares values using an `XOR` operation.  
-It compares the **input buffer** against the **blacklist**.  
+I received help with this part of the analysis. The comparison uses an `XOR` operation to check the **input buffer** against the **blacklist**.
 
-The `blacklist` itself is nothing special.  
-It's just a table, pretty much exactly what you'd imagine.  
-It runs from `0x20e0` to `0x21ac`, with a `stride` of, uh, 17 bytes per entry.  
-The length comes first, then the data, and finally the padding,,  
+The `blacklist` is a table extending from `0x20e0` to `0x21ac`, with a `stride` of 17 bytes per entry. Each entry contains a length, the data, and padding, in that order.
 
-In the form of an **easy-to-read C struct**, it looks like this.  
+The following **C structure** represents an entry:
 ```c
 struct pattern_entry {
     uint8_t length;
     uint8_t encoded[16];
 };
 ```
-The almighty `LLM` apparently used `IDAPython` to decrypt it..  
-It looks cool, so I should learn it too. Of course, I can cobble something together with enough copying + pasting.  
-But somehow, it doesn't feel like I'm really using the feature properly. Back then, I thought this sort of thing looked cool..
+The `LLM` apparently used `IDAPython` to decode the table. I would like to learn to use it more effectively. Although I can adapt existing examples, I do not yet feel confident using it independently.
 
-I won't write down what the results were.  
-I'll just mention that, naturally, `{{` and `}}` were also included in the filter.  
+I have omitted the full results. Both `{{` and `}}` appeared among the filtered patterns.
 
-### 3.
-As I mentioned in section `2`, most of the usual `SSTI` syntax was blocked, so one option is to split the `TCP Payload` across multiple sends.
-But the `WAF` is smarter than expected. No matter how much you split it up, it combines each chunk with the previous 15 bytes right before forwarding it, so  
-you get caught in the end...  
+### 3. HTTP Chunk Framing
+As noted in Section 2, the filter blocked most conventional `SSTI` syntax. I considered splitting the `TCP` payload across multiple sends. However, the `WAF` combines each new segment with the preceding 15 bytes before forwarding it, so splitting the data did not prevent detection.
 
-There was a vulnerability in the part related to the challenge title.  
-The `WAF` inspects the raw—or, to make it sound fancy, the `wire bytes`—  
-while `app.py` uses `aiohttp`, which removes the `HTTP chunk framing` before passing the `body` to the application.  
+The challenge title pointed to a difference in how the two components interpret the request. The `WAF` inspects the raw `wire bytes`, whereas `app.py` uses `aiohttp`, which removes the `HTTP chunk framing` before passing the `body` to the application.
 
-No need to look up the terminology; I'll explain it with an example.  
+The following example illustrates the distinction:
 ```text
 1\r\n{\r\n
 1\r\n{\r\n
 0\r\n\r\n
 ```
-If you send the above,  
-the `WAF` sees the raw content as-is. Since it isn't `{{` or `}}`, it doesn't detect anything.  
-The value **dechunked** by `aiohttp`, on the other hand, becomes `{{` and `}}`.  
+The `WAF` sees the raw framing and does not encounter a contiguous `{{` or `}}` pattern. After **dechunking**, `aiohttp` can present these delimiters to the application.
 
-This makes it possible to attack without matching any of the `WAF`'s blacklist patterns.
-I might use this later,,(?) Anyway, for convenience, I think it could be wrapped in a function like this.  
+This difference allowed the request to avoid the `WAF` blacklist. I considered encapsulating the formatting in the following function for future use:
 
 ```python
 def one_byte_chunks(data: bytes) -> bytes:
@@ -138,7 +109,7 @@ def one_byte_chunks(data: bytes) -> bytes:
     ) + b"0\r\n\r\n"
 ```
 
-One thing to watch(?) is that the `HTTP` request cannot use `Content-Length` alone; it needs headers like these.  
+The `HTTP` request cannot rely on `Content-Length` alone. I used the following headers:
 ```http
 Content-Type: text/plain
 Transfer-Encoding: chunked
@@ -146,9 +117,7 @@ Connection: close
 ```
 
 ### 4. Result
-I won't include the exploit code lol. I was going to include a summary too,, but  
-that would make the original challenge way too easy to identify. That hurts my pride; I don't know why, but it just does.  
-The result is
+I have omitted the exploit code and a more detailed summary to avoid identifying the original challenge. The server returned the following response:
 ```text
 HTTP/1.1 200 OK
 Content-Type: text/plain; charset=utf-8
@@ -157,12 +126,10 @@ Server: Python/3.11 aiohttp/3.9.5
 
 FLAG{I put out the fire in Woodion}
 ```
-The response comes back just fine, like this.
-... The text inside the flag is a famous line from a comic I like. I needed some placeholder text, so I used that.
+The request succeeded. I replaced the flag text with a line from a comic I enjoy.
 
 
-### 5. Thoughts
-I've found sections like this annoying to fill out since elementary school, maybe even earlier.  
-So,, uh,  
-Modern Warfare 4's multiplayer is more fun than I expected. The campaign looks like it will only be completed later, so I'm leaving it alone during the open beta.  
-The end.
+### 5. Personal Reflections
+I have found closing reflections difficult to write since at least elementary school.
+
+On a separate note, I enjoyed the multiplayer mode in Modern Warfare 4 more than I expected. The campaign appeared unlikely to be complete until later, so I decided to leave it aside during the open beta.

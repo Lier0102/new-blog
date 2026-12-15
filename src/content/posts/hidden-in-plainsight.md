@@ -1,5 +1,5 @@
 ---
-title: "[UTCTF] Hidden in Plain Sight writeup"
+title: "[UTCTF] Hidden in Plain Sight Write-Up"
 published: 2026-03-15
 description: An analysis of the UTCTF Hidden in Plain Sight challenge.
 category: CTF
@@ -7,15 +7,11 @@ tags: [CTF, writeup, utctf]
 draft: false
 ---
 
-# UTCTF - Hidden in Plain Sight
+# UTCTF: Hidden in Plain Sight
 
-curl https://utctf.live/api/v1/challenges -H "Cookie: session=c8c700e4-703a-41ff-b4a6-30004e5b17cb.i2tFc7K_Q1YbOjfcNc9WnkNXg6k"
+curl https://utctf.live/api/v1/challenges -H "Cookie: session=<redacted>"
 
-I just looked up the list of problems.
-
-Like this.
-
-With nothing else in mind, I was just mindlessly sending out addresses and found this.
+I requested the list of challenges from the competition API. While reviewing the response, I noticed an unexpected sequence of Unicode escapes in the title of challenge 25. I had not set out to investigate the title itself.
 <!--more-->
 
 ```
@@ -49,6 +45,5 @@ here >> {"id": 25, "type": "dynamic", "name": "Hidden \udb40\udc75\udb40\udc74\u
 ]}
 ```
 
-#lesson
-Let’s always act in a way that is directly related to solving the problem, even when taking a breath..?
-If you breathe, the problem will suddenly be solved;;
+# Lesson learned
+Even a routine request can reveal a clue. In this case, the challenge listing itself contained the information I needed.

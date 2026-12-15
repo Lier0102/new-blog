@@ -1,0 +1,139 @@
+---
+import path from 'node:path';
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import { licenseConfig, profileConfig } from '../../../config';
+import { PAGE_SIZE } from '../../../constants/constants';
+import BankaiLayout from '../../../layouts/BankaiLayout.astro';
+import LanguageToggle from '../../../components/bankai/LanguageToggle.astro';
+import { boardLabel, boardTitle, isoDate } from '../../../utils/bankai';
+import { getSortedKoPosts } from '../../../utils/content-utils';
+import { getCategoryUrl, getKoPostUrlBySlug, getPostUrlBySlug, getTagUrl, url } from '../../../utils/url-utils';
+import 'katex/dist/katex.css';
+import '../../../styles/bankai-reader.css';
+
+export async function getStaticPaths() {
+	const posts = await getSortedKoPosts();
+	return posts.map((entry, index) => ({
+		params: { slug: entry.slug },
+		props: { entry, boardPage: Math.floor(index / PAGE_SIZE) + 1 },
+	}));
+}
+
+const { entry, boardPage } = Astro.props;
+const { data } = entry;
+const { Content, headings, remarkPluginFrontmatter } = await entry.render();
+const displayTitle = boardTitle(entry);
+const label = boardLabel(entry);
+const category = data.category?.trim() || null;
+const tags = data.tags.map((tag) => tag.trim()).filter(Boolean);
+const topic = tags.find((tag) => ![label.toLowerCase(), category?.toLowerCase()].includes(tag.toLowerCase()));
+const date = isoDate(data.published);
+const updated = data.updated && isoDate(data.updated);
+const lang = 'ko';
+const description = data.description || remarkPluginFrontmatter.excerpt || data.title;
+const canonical = new URL(getKoPostUrlBySlug(entry.slug), Astro.site ?? Astro.url);
+const enCanonical = new URL(getPostUrlBySlug(entry.slug), Astro.site ?? Astro.url);
+const backHref = `${url(boardPage === 1 ? '/' : `/${boardPage}/`)}#post-${entry.slug}`;
+
+// Keep the real Markdown heading (including its permalink) instead of drawing a second title.
+const titleKey = (text: string) => text.normalize('NFKC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
+const first = headings[0];
+const titles = [displayTitle, data.title].map(titleKey);
+const markdownTitle = first?.depth === 1 && [first.text, first.text.replace(/#\s*$/, '')].some((text) => titles.includes(titleKey(text)));
+
+const covers = import.meta.glob<ImageMetadata>('/src/content/posts/**/*.{avif,gif,jpeg,jpg,png,svg,webp}', { import: 'default' });
+let coverSrc: string | undefined;
+let coverWidth: number | undefined;
+let coverHeight: number | undefined;
+if (data.image) {
+	if (/^(?:https?:\/\/|\/\/|data:)/i.test(data.image)) {
+		coverSrc = data.image;
+	} else if (data.image.startsWith('/')) {
+		coverSrc = url(data.image);
+	} else {
+		const key = path.posix.join('/src/content/posts', path.posix.dirname(entry.id), data.image);
+		const load = covers[key];
+		if (!load) throw new Error(`Missing cover "${data.image}" for post "${entry.id}".`);
+		const source = await load();
+		const image = await getImage({ src: source, width: Math.min(source.width, 1440) });
+		coverSrc = image.src;
+		coverWidth = image.attributes.width;
+		coverHeight = image.attributes.height;
+	}
+}
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'BlogPosting',
+	headline: data.title,
+	description,
+	keywords: tags,
+	author: { '@type': 'Person', name: profileConfig.name, url: Astro.site },
+	datePublished: date,
+	dateModified: updated,
+	inLanguage: lang,
+	mainEntityOfPage: canonical.href,
+	image: coverSrc ? new URL(coverSrc, canonical).href : undefined,
+};
+---
+<BankaiLayout variant="reader" active="board" backHref={backHref} backLabel="목록" title={data.title} description={description} lang={lang} article={true} image={coverSrc}>
+	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')}></script>
+	<link slot="head" rel="alternate" hreflang="en" href={enCanonical.href} />
+	<link slot="head" rel="alternate" hreflang="ko" href={canonical.href} />
+	<link slot="head" rel="alternate" hreflang="x-default" href={enCanonical.href} />
+	<main class="post-reader" id="main-content" tabindex="-1">
+		<p id="reader-scroll-help" lang="ko" hidden>각 줄의 나머지 부분을 보려면 좌우로 스크롤하세요. 코드에 초점이 있으면 왼쪽 및 오른쪽 화살표 키를 사용하세요.</p>
+		<article aria-label={data.title} data-pagefind-body data-pagefind-meta="title[aria-label]">
+			<header class="reader-head">
+				<div class="reader-byline">
+					<a class="reader-badge" href={getCategoryUrl(category)}>{label}</a>
+					<span class="reader-topic">
+						{topic && <a href={getTagUrl(topic)}>{topic}</a>}
+					</span>
+					<LanguageToggle current="ko" slug={entry.slug} />
+					<time datetime={date}>{date.replaceAll('-', '.')}</time>
+				</div>
+				{!markdownTitle && <h1 class="reader-title">{displayTitle}</h1>}
+			</header>
+
+			{coverSrc && <img class="reader-cover" src={coverSrc} width={coverWidth} height={coverHeight} alt="" decoding="async" />}
+			<div class:list={['reader-prose', { 'uses-markdown-title': markdownTitle }]}>
+				<Content />
+			</div>
+
+			<footer class="reader-details" data-pagefind-ignore>
+				<p class="reader-stats" lang="ko">
+					<strong>{profileConfig.name}</strong>
+					<span>{remarkPluginFrontmatter.words}단어</span>
+					<span>{remarkPluginFrontmatter.minutes}분 읽기</span>
+					{updated && updated !== date && <span>수정됨 <time datetime={updated}>{updated}</time></span>}
+				</p>
+				<div class="reader-filing" aria-label="분류">
+					<a href={getCategoryUrl(category)}>{category || 'Uncategorized'}</a>
+					{tags.map((tag) => <a href={getTagUrl(tag)} rel="tag">#{tag}</a>)}
+				</div>
+				{licenseConfig.enable && <p class="reader-license"><a href={canonical.href}>{data.title}</a> · <a href={licenseConfig.url} rel="license">{licenseConfig.name}</a></p>}
+			</footer>
+		</article>
+
+		<a class="reader-board-link" lang="ko" href={backHref}>← 목록으로</a>
+		{(data.nextSlug || data.prevSlug) && <nav class="reader-pagination" aria-label="인접 글" data-pagefind-ignore>
+			{data.nextSlug && <a class="reader-newer" rel="next" href={getKoPostUrlBySlug(data.nextSlug)}><span>← 최신 글</span><strong>{data.nextTitle}</strong></a>}
+			{data.prevSlug && <a class="reader-older" rel="prev" href={getKoPostUrlBySlug(data.prevSlug)}><span>이전 글 →</span><strong>{data.prevTitle}</strong></a>}
+		</nav>}
+	</main>
+</BankaiLayout>
+<script>
+	// The hint follows the actual code width, not a guessed device breakpoint.
+	const frames = document.querySelectorAll<HTMLPreElement>('.reader-prose pre[data-language]');
+	function markOverflow(pre: HTMLPreElement) {
+		const overflows = pre.scrollWidth > pre.clientWidth + 1;
+		pre.closest('figure')?.toggleAttribute('data-overflows', overflows);
+		if (overflows) pre.setAttribute('aria-describedby', 'reader-scroll-help');
+		else pre.removeAttribute('aria-describedby');
+	}
+	const observer = new ResizeObserver(entries => entries.forEach(({target}) => markOverflow(target as HTMLPreElement)));
+	frames.forEach(pre => { markOverflow(pre); observer.observe(pre); });
+	document.fonts.ready.then(() => frames.forEach(markOverflow));
+</script>

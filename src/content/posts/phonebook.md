@@ -1,18 +1,17 @@
 ---
-title: "[Codegate Junior Preliminary Quals] phonebook writeup"
+title: "[Codegate Junior Preliminary Quals] phonebook Write-up"
 published: 2026-04-01
 category: CTF
-description: Codegate Junior Preliminary
+description: An analysis of record indexing and stack memory in the Codegate Junior phonebook challenge.
 tags: [CTF, writeup, codegate2026]
 draft: false
 ---
 
 # phonebook
-Of all the pwn problems, this was the most fun to start with.
-Familiar menus, familiar structure feel, it was fun the whole time.
+Of the pwn challenges, I most enjoyed working on `phonebook`. Its menu and record layout were familiar from the outset.
 
 ---
-## Static analysis
+## Static Analysis
 
 ### `main()`
 ```c
@@ -69,19 +68,14 @@ int main(void)
 ```
 
 ---
-### `EVP_PKEY_CTX`?
-The first question that came to mind was what on earth is this structure? It was.
-I searched and found that the code is based on C language.
+### The `EVP_PKEY_CTX` Type
+The first question I investigated was the meaning of `EVP_PKEY_CTX` in the decompiled C code. I found the following description:
 
-> In the OpenSSL library, “Context (Status/Information)” structure to control and configure the operation of the public key algorithm (Public Key Algorithm)
+> In OpenSSL, `EVP_PKEY_CTX` is a context structure that stores the state and configuration of public-key algorithm operations.
 
-They say that...
+The `do while` loop displays the menu, reads the selection, and dispatches the corresponding operation.
 
-The contents of the `do while` statement are just
-
-Show the menu, receive input, return to the case, and that is it.
-
-Let’s analyze each function.
+The following sections examine each function in turn.
 
 ---
 ### `read_int()`
@@ -103,8 +97,7 @@ void read_int(void)
   return;
 }
 ```
-Internally calls `read_line()`.
-After reading as much as `0x10` like this, convert it to an integer, and that is it.
+`read_int()` calls `read_line()` to read up to `0x10` bytes, then uses `atoi()` to convert the input to an integer.
 
 ---
 ### `read_line()`
@@ -121,8 +114,7 @@ void read_line(char *param_1,int param_2)
 }
 ```
 
-Here, `read()` is also called internally to read the specified size.
-Terminate the point where a newline character appears with a null byte.
+`read_line()` calls `read()` with the specified size and replaces the first newline with a null byte.
 
 ---
 ### `create()`
@@ -142,16 +134,11 @@ void create(long param_1)
   return;
 }
 ```
-Here, write the value to be inserted into the random structure variable index.
-The structure size is `0x60`,
+`create()` writes a record at the index supplied by the user. Each record occupies `0x60` bytes.
 
-The first member is `phoneNumber`,
-The second member is `lastName`,
-The last member is `firstName`.
-Each has a size of `0x20`.
+In memory, the fields appear in the order `phoneNumber`, `lastName`, and `firstName`. Each field occupies `0x20` bytes.
 
-But there is no restriction on `i` lol.
-**OOB** It seems possible.
+The function does not check the bounds of the index `i`, suggesting that **out-of-bounds (OOB)** access is possible.
 
 ---
 ### `edit()`
@@ -192,8 +179,7 @@ void list(long param_1)
 }
 ```
 
-It goes through each structure variable index and, if `firstName` is not empty, all values ​​of the variable are output.
-`%s` << This is a bit unusual. It can be used for **random reading** because it is output without performing a null termination check.
+`list()` iterates over the records and prints all three fields whenever `firstName` is nonempty. It uses `%s` without first verifying that each field is null-terminated. This may allow **reads beyond the field boundaries**.
 
 ---
 ### `delete()`
@@ -210,11 +196,11 @@ void delete(long param_1)
 }
 ```
 
-Delete the value at the desired index.
+`delete()` clears the record at the specified index.
 
 ---
-## Static Analysis--2
-Since we have only glanced at the code, let's take a look at the assembly and take note of where it is stored on the stack.
+## Static Analysis: Stack Layout
+I examined the assembly to determine where the program stores the records on the stack.
 
 ```asm
 0010165f f3 0f 1e fa     ENDBR64
@@ -232,50 +218,44 @@ f0 fc ff ff
 ```
 The starting offset is `RBP-0x310`.
 
-So let’s see how far we can read with **OOB**,
-As we saw earlier in `list()`, 7 is the maximum.
-If you start from 8
+The highest index visited by `list()` is `7`. To assess the extent of **OOB** access, I calculated the start of the record at index `8`:
 
 `struct8 = ($rbp - 0x310) + 8 * 0x60 = ($rbp - 0x10)`
-Since the starting point is ($rbp-0x10), the first member
+
+Relative to that starting address, I identified the following ranges:
 
 - `phoneNumber` is `($rbp-0x10) ~ ($rbp+0x0f)`
 - `lastName` is `($rbp+0x10) ~ ($rbp+0x2f)`
 - `firstName` is `($rbp+0x30) ~ ($rbp+0x3f)`
 
-**thus!**
-- `canary` is located in `$rbp-0x8`.
-- `saved return address` is located in `$rbp+0x8`.
-In other words, both Canary/RET can be leaked in the 8th structure, and `saved rbp` can also be leaked.
-Besides, writing
-it is possible up to `$rbp+0x3f`, so it is a breeze.
+**Two stack values fall within these ranges:**
+- The `canary` is at `$rbp-0x8`.
+- The `saved return address` is at `$rbp+0x8`.
+
+The record at index `8` could therefore disclose the canary, the saved return address, and `saved rbp`. I also identified write access through `$rbp+0x3f`.
 
 ---
-## EXPLOIT!!!
+## Reading the Stack Canary
 
-The plan has been made. Let's start with Canary.
+I began by examining the canary.
 
-We can read **until the 7th idx**, but we **fill the size of 0x20 without including the newline**
+Although `list()` stops at **index 7**, I could fill the entire **`0x20`-byte field without a newline**.
 
-<a href="https://ibb.co/20w2ZTqc"><img src="https://i.ibb.co/20w2ZTqc/Screenshot-2026-04-01-at-12-04-42-PM.png" alt="Screenshot-2026-04-01-at-12-04-42-PM" border="0"></a>
+<a href="https://ibb.co/20w2ZTqc"><img src="https://i.ibb.co/20w2ZTqc/Screenshot-2026-04-01-at-12-04-42-PM.png" alt="A full field at index 7 without a trailing newline" border="0"></a>
 
-Then, when reading, it is possible to leak up to the 8th (canary/sfp/ret) structure after 7!
+The output for index `7` could then extend into the record at index `8`, exposing the canary, saved frame pointer, and return address.
 
-Since we are currently looking for Canary, we make it 8 times and only add 9 b'A's (in phoneNumber).
-Then a canary will be printed, and you just have to pull it out.
-It was a bit difficult to pull off. Well, it is just a matter of formatting it...
+To examine the canary, I placed nine `b'A'` bytes in `phoneNumber` at index `8`. Extracting the canary from the output required careful parsing.
 
-In Canary, the lowest 1 byte is null, so this must also be covered.
-that is how I'll pick `main`'s **SFP**!
+The least significant byte of the canary is null, so I had to overwrite that byte as well. I considered retrieving the **saved frame pointer (SFP)** of `main` in the same way.
 
-But it is not really useful.
-I could just cover ret addr later, but why...
+The saved frame pointer was of limited use, however, because I could overwrite the return address later.
 
-So, I will pick `saved ret addr`** of **`main`~~
+I therefore focused on the **saved return address** of `main`.
 
 ---
 
-## REAL EXPLOIT!!
+## Exploit Script
 
 ```py
 cat ex.py 
@@ -398,5 +378,4 @@ if __name__ == "__main__":
     p.interactive()
 ```
 
-At the time of writing the review, the server was closed, so I launched Docker locally and wrote the review again.
-I was not really satisfied with the skeleton code, so I had a trustworthy colleague help me reformat it.
+The challenge server was no longer available when I wrote this review, so I ran the challenge locally in Docker and revised the write-up. I was dissatisfied with the original script structure, and a trusted colleague helped me reformat it.

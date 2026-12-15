@@ -1,20 +1,18 @@
 ---
 title: "[pwnable.kr] coin1"
 published: 2026-10-05
-description: Solving a wargame challenge
+description: Automating the identification of counterfeit coins with binary search in the pwnable.kr coin1 challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
 # [pwnable.kr] coin1
-Took me a while, but I'm back.  
-I spent the holiday playing games. I think I have more fun playing on a console like the PS4 than on my phone or PC.  
+I returned to the challenge series after spending the holiday playing games. I found that I preferred playing on a console such as the PS4 to playing on a phone or PC.
 
-This challenge seems to be about **automation**.  
-You connect, solve a puzzle, then another, then another... 100 simple questions in all.  
+The central task in `coin1` is **automation**. The server presents 100 consecutive puzzles, each of which requires identifying a counterfeit coin.
 
-Here are the rules:  
+The server provides the following rules:
 ```bash
 
         ---------------------------------------------------
@@ -49,14 +47,11 @@ Here are the rules:
         
 ```
 
-You get a bunch of coins, and you have to find the odd one out.  
-The example gives you a hint: binary search is a good fit here.  
+Each round contains one counterfeit coin. The example suggests a binary search: a single weighing distinguishes which half of the candidate set contains the lighter coin.
 
 **[GeeksForGeeks - Binary Search](https://www.geeksforgeeks.org/dsa/binary-search/)**  
 
-Here's my solution. The weird thing is, when I tried it with `pwntools`, the input would get garbled halfway through.  
-
-After that happened a few times, I got fed up and switched to sockets.  
+In my initial implementation with `pwntools`, the input repeatedly became garbled partway through a session. I therefore switched to Python sockets for the implementation below.
 
 ```python
 #!/usr/bin/env python3
@@ -133,5 +128,5 @@ if __name__ == "__main__":
     main()
 ```
 
-### tmi)
-I tried The Last of Us Remastered. It was way more fun than I expected, and I can't wait to get back to it.
+### Personal note
+During the holiday, I also tried *The Last of Us Remastered*. I enjoyed it more than I expected and look forward to continuing it.

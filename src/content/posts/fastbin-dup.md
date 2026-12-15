@@ -1,51 +1,48 @@
 ---
-title: "[Heap] Fastbin Dup"
+title: "[Heap] Fastbin Dup in a Note Management Challenge"
 published: 2026-04-13
-description: A concise experimental study of the fastbin-dup technique.
+description: An experimental study of fastbin duplication and allocator state transitions in a lab challenge.
 category: HEAP
 tags: [study, heap]
 draft: false
 ---
 
-# fastbin dup
-The primitive is compact, so the discussion focuses on the allocator state transitions that make it reliable.
+# Fastbin Duplication
+This study examines the allocator state transitions on which the fastbin duplication technique depends.
 
-Here, we will deal with the `glibc 2.31+` standard.
-The discussion prioritizes the exploit primitive and its operational constraints. Older allocator versions require a different treatment and will be analyzed separately.
+The discussion concerns `glibc 2.31+`.
+It focuses on the primitive and its constraints. Earlier allocator versions require separate analysis.
 
-While organizing the book, I suddenly became confused about this concept, so I decided to upload it to review.
-
----
-
-When `calloc()` appears, you almost have to think about this.
-Ae-ra brings it very healthily without being touched in `tcache`..
-
-By roughly reviewing
-
-1. Fill tcachebin to send to fastbin
-2. Make an appropriate size and send it to fastbin.
-3. Bring the first fastbin and get the fd mask
-4. Write by manipulating chunks
-
-This is the end.
-Of course, depending on the situation, you may have a little trouble with number 4.
-Still, I infer the big picture is the same.
+While organizing material for a book, I found that I needed to revisit this concept. This post records that review.
 
 ---
 
-In the problems used for review,
+When a challenge uses `calloc()`, the relevant allocator paths and bin states still require careful review.
 
-- create
-- read
-- update
-- delete
+At a high level, the challenge follows four steps:
 
-A typical `note` type setting was used.
-The vulnerabilities were clearly visible, and it could be solved if you just knew the theoretical part.
+1. Fill the tcache bin for the relevant size class.
+2. Free an additional chunk of that size so it enters the fastbin.
+3. Inspect the fastbin forward pointer (`fd`) and derive the mask used in the exploit.
+4. Use the resulting chunk state to perform the intended write.
 
-It was even easier because `PIE` was turned off in the protection technique.
+The exact details of the final step depend on the challenge's allocation and update operations, but the overall sequence remains the same.
 
-You can put it in a place where you can use it when manipulating chunks, and use a function like `update` to directly insert a value into that address.
+---
+
+The review challenge provided four operations:
+
+- Create
+- Read
+- Update
+- Delete
+
+These operations formed a conventional `note` management interface.
+The vulnerabilities were readily apparent, and the challenge primarily tested knowledge of the underlying theory.
+
+The absence of `PIE` further simplified the exercise.
+
+During chunk manipulation, the challenge's `update` operation provides a way to write a value to the relevant address.
 
 
 ---
@@ -56,47 +53,39 @@ struct note {
 };
 ```
 
-Structure used? Anyway, after analyzing it, I created it as a structure,
-It looks like this.
+I reconstructed the structure above from the challenge code.
+It represents a single note.
 
-The first 8 bytes are the size, and the next 8 bytes are the chunk address.
-So, it represents the address of a memory with a size of `size`.
+The first eight bytes store the size, and the next eight store the chunk address.
+The pointer therefore identifies a memory region of `size` bytes.
 
-If you analyze the code, you can see that a total of 10 entries are created...I can just tell.
+The code defines ten note entries.
 
-And there is also a `get_shell` function internally.
+The program also contains an internal `get_shell` function.
 
-Like any other problem, a vulnerability occurs in that the value is not initialized after `free()` in `delete`.
-
----
-
-# Final ex?
-
-So what did Iks do then?
-
-simply
-Put tin chunk 0 at idx
-1 to 7 are used to fill tcachebin.
-I sent number 8 to fastbin and he is the only one.
-Just read fd and use it as a mask.
-
-So where do you create fake chunks?
-Create it right before the note structure (bss). Since it is number 0, if you put it at -0x10 in front of it,
-When allocated, `note[0].ptr` and `note[1].size` will be covered.
-
-I omitted it earlier, but this was written as 0x20.
-`note[0].size` must remain as 0x20. And `note[1]` is none of my business...
-
-Write **puts@GOT** here, and later change it to **get_shell()**
-It is set to run all at once when the menu is displayed.
-Of course, `0x20` automatically adjusts the padding. it is just easier that way.
-
-The code snippet used is attached to aid understanding.
+The `delete` operation calls `free()` without resetting the stored pointer.
 
 ---
 
-# Code  
+# Challenge Analysis
 
+The solution follows this sequence:
+
+1. Create the initial chunk at note index 0.
+2. Free the chunks at indices 1 through 7 to fill the tcache bin.
+3. Free the chunk at index 8 so that it enters the fastbin, then read its `fd` value to derive the mask.
+
+The fake chunk is placed immediately before the note structure in `.bss`. Because it overlaps the area preceding note index 0, an allocation from this location covers `note[0].ptr` and `note[1].size`.
+
+The initial chunk has a size of `0x20`, and `note[0].size` must retain that value. The subsequent steps do not depend on the original value of `note[1].size`.
+
+The write targets **`puts@GOT`**, which is later changed to **`get_shell()`**. The menu invokes the relevant function when it is displayed, so the replacement redirects that call. The `0x20` size also determines the required padding.
+
+The following excerpts are from the challenge solution.
+
+---
+
+# Code Excerpts
 ```py
 create(0, 0x20, b"A" * 0x20)
 for i in range(1, 9):

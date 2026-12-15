@@ -34,6 +34,30 @@ export async function getSortedPosts() {
 
 	return sorted;
 }
+
+/* Korean originals, same ordering and prev/next wiring as the English board. */
+export async function getSortedKoPosts() {
+	const allKoPosts = await getCollection("postsKo", ({ data }) => {
+		return includeDrafts || data.draft !== true;
+	});
+
+	const sorted = allKoPosts.sort((a, b) => {
+		const dateA = new Date(a.data.published);
+		const dateB = new Date(b.data.published);
+		return dateA > dateB ? -1 : 1;
+	});
+
+	for (let i = 1; i < sorted.length; i++) {
+		sorted[i].data.nextSlug = sorted[i - 1].slug;
+		sorted[i].data.nextTitle = sorted[i - 1].data.title;
+	}
+	for (let i = 0; i < sorted.length - 1; i++) {
+		sorted[i].data.prevSlug = sorted[i + 1].slug;
+		sorted[i].data.prevTitle = sorted[i + 1].data.title;
+	}
+
+	return sorted;
+}
 export type PostForList = {
 	slug: string;
 	data: CollectionEntry<"posts">["data"];

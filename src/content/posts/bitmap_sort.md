@@ -1,31 +1,26 @@
 ---
-title: "[Algorithm] bitmap sort"
+title: "[Algorithm] Bitmap Sort"
 published: 2026-10-18
-description: Doing some basic stuffs...
+description: A C implementation of bitmap sort for distinct integers in a bounded range.
 category: Algorithm
 tags: [C, study]
 draft: false
 ---
 
 # Bitmap Sort
-Here's how bitmap sort works.  
-<a href="https://ibb.co/qf08HWC"><img src="https://i.ibb.co/YMDS5yX/Screenshot-2026-10-18-at-6-01-55-PM.png" alt="Screenshot-2026-10-18-at-6-01-55-PM" border="0"></a>
+Bitmap sort represents each possible input value with a single bit.
+<a href="https://ibb.co/qf08HWC"><img src="https://i.ibb.co/YMDS5yX/Screenshot-2026-10-18-at-6-01-55-PM.png" alt="Illustration of bitmap sort" border="0"></a>
 
-Say I have an array of numbers I want to sort.  
-I go through the array and set the bit that corresponds to each number.  
-Then I scan the bits in index order and print the index of each set bit. That gives me the numbers in sorted order.  
+For each integer in the input array, the algorithm sets the bit at the corresponding index. It then scans the bit vector in ascending index order and emits the index of each set bit. The resulting sequence contains the input values in sorted order.
 
-Writing this up got me thinking about type conversions again.  
-I caught myself reaching for `int` instead of `uint` without even thinking.  
-I'm rusty.  
+This implementation prompted me to revisit integer conversions. I had been choosing `int` over `uint` out of habit rather than considering which type the operation required.
 
 ## Implementation
-Let me start by laying out the problem.  
+The exercise specifies the following constraint:
 
 > Sort n "distinct" integers in the range [0, maxval) using a single bit vector.
 
-The problem comes from `programming pearls`.  
-The macros and the rest of the setup were already there. I just had to implement a few functions.  
+The exercise comes from *Programming Pearls*. The supplied code included the macros and test harness, leaving four functions to implement.
 
 ```c
 /*
@@ -149,7 +144,6 @@ int main(void)
 
 I implemented `set_bit()`, `clr_bit()`, `test_bit()`, and `bitmap_sort()`.  
 
-It's not perfect, and I plan to revisit it.  
-I was going to use a local array, but I looked it up just to be safe. That's when I realized I should use `calloc` instead because the array could take up too much stack space.  
-The old setup was awkward to work with, so I organized the grading scripts, problems, and answer keys. I now keep the problems and concepts in separate folders.
-<a href="https://ibb.co/0Rp6gdcT"><img src="https://i.ibb.co/4nwX657z/Screenshot-2026-10-18-at-6-11-20-PM.png" alt="Screenshot-2026-10-18-at-6-11-20-PM" border="0"></a>
+I plan to revisit this implementation. I initially considered a local array but chose `calloc` because the bit vector could consume too much stack space.
+I also reorganized the grading scripts, exercises, and answer keys. The exercises and conceptual notes now occupy separate directories.
+<a href="https://ibb.co/0Rp6gdcT"><img src="https://i.ibb.co/4nwX657z/Screenshot-2026-10-18-at-6-11-20-PM.png" alt="Directory layout for exercises and conceptual notes" border="0"></a>

@@ -1,0 +1,20 @@
+---
+import { getKoPostUrlBySlug, getPostUrlBySlug } from '../../utils/url-utils';
+
+interface Props {
+	current: 'en' | 'ko';
+	slug: string;
+}
+const { current, slug } = Astro.props;
+const enHref = getPostUrlBySlug(slug);
+const koHref = getKoPostUrlBySlug(slug);
+---
+<nav class="reader-lang" aria-label="Language">
+	{current === 'en'
+		? <span aria-current="true" lang="en">English</span>
+		: <a href={enHref} hreflang="en" lang="en" rel="alternate">English</a>}
+	<span class="reader-lang-sep" aria-hidden="true">·</span>
+	{current === 'ko'
+		? <span aria-current="true" lang="ko">한국어</span>
+		: <a href={koHref} hreflang="ko" lang="ko" rel="alternate">한국어</a>}
+</nav>

@@ -1,6 +1,5 @@
-# One board searches both Korean and English articles from the same input.
-force_language: ko
-glob: "posts/**/index.html"
+# English and Korean article pages; per-page language is read from <html lang>.
+glob: "**/posts/**/index.html"
 exclude_selectors:
   - "span.katex"
   - "span.katex-display"

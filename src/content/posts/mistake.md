@@ -1,18 +1,16 @@
 ---
 title: "[pwnable.kr] mistake"
 published: 2026-09-30
-description: Solving a wargame challenge
+description: How operator precedence affects file descriptor assignment in the pwnable.kr mistake challenge.
 category: CTF
 tags: [pwnable.kr, study]
 draft: false
 ---
 
 # mistake
-I couldn't find any obvious vulnerability, which was almost unsettling.  
-The fact that the challenge was about operator precedence caught me off guard.  
-It felt like something you'd see on a basic programming certification exam. At least it involved a function I recognized...  
+I initially found no obvious vulnerability. The issue turned out to be a question of operator precedence, the kind I would expect on an introductory programming exam.
 
-I skimmed the conditionals way too casually. If I'd paid closer attention, I might have solved it sooner.  
+Although I recognized the function involved, I overlooked the order of operations when I first read the conditionals.
 
 # Code Analysis
 ```c
@@ -65,29 +63,23 @@ int main(int argc, char* argv[]){
 }
 ```
 
-## A Closer Look
-Surprisingly, the snippet already contains only the parts that matter, so there isn't much to leave out. Or maybe I'm still an idiot...  
-As you can see, the input itself isn't the problem. The mistake is in the first `if` statement.  
-`if(fd=open("/home/mistake/password",O_RDONLY,0400) < 0)`.  
+## The First Conditional
+The error occurs in the first `if` statement, not in the input itself:
+`if(fd=open("/home/mistake/password",O_RDONLY,0400) < 0)`.
 
-According to **operator precedence**, the comparison operator `<` takes priority over the assignment operator `=`.  
-So first, we need to know what `open()` returns.  
+Under C's **operator precedence** rules, `<` binds more tightly than `=`. The value assigned to `fd` therefore depends on the result of comparing the return value of `open()` with zero.
 
-That tells us how the condition behaves. Since this is Unix C, I assume most readers know they can check these things with `man`.  
-If you're curious, the manual is here:  
+The Unix `man` page documents the return value of `open()`:
 `https://man7.org/linux/man-pages/man2/open.2.html`
-The call to `open()` should return 3.  
 
-That's because the file descriptors for `stdin`, `stdout`, and `stderr` are 0, 1, and 2, respectively. I just wanted to mention that...  
+I expected `open()` to return `3` because `stdin`, `stdout`, and `stderr` occupy file descriptors `0`, `1`, and `2`, respectively.
 
-Anyway, `open()` should return 3—or at least a value greater than zero. The comparison is therefore false, and its result (`0`) is assigned to `fd`; the `if` body is skipped and execution moves on.  
+For `3` or any other positive return value, the comparison is false. The program assigns `0` to `fd` and skips the body of the `if` statement.
 
 # Solution
-Putting that together, we can put the original password we want into `pw_buf`,  
-and put the same value into `pw_buf2`, which is used in the comparison.  
+This assignment allowed me to choose the contents of `pw_buf` and supply a second input that would match it in `pw_buf2` after the XOR operation.
 
-+)  
-The rest is straightforward enough that I didn't think it needed more explanation.  
+The following script implements the solution.
 
 ```py
 from pwn import *

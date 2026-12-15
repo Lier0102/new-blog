@@ -5,9 +5,10 @@ import { getImage } from 'astro:assets';
 import { licenseConfig, profileConfig, siteConfig } from '../../config';
 import { PAGE_SIZE } from '../../constants/constants';
 import BankaiLayout from '../../layouts/BankaiLayout.astro';
+import LanguageToggle from '../../components/bankai/LanguageToggle.astro';
 import { boardLabel, boardTitle, isoDate } from '../../utils/bankai';
 import { getSortedPosts } from '../../utils/content-utils';
-import { getCategoryUrl, getPostUrlBySlug, getTagUrl, url } from '../../utils/url-utils';
+import { getCategoryUrl, getKoPostUrlBySlug, getPostUrlBySlug, getTagUrl, url } from '../../utils/url-utils';
 import 'katex/dist/katex.css';
 import '../../styles/bankai-reader.css';
 
@@ -27,7 +28,6 @@ const label = boardLabel(entry);
 const category = data.category?.trim() || null;
 const tags = data.tags.map((tag) => tag.trim()).filter(Boolean);
 const topic = tags.find((tag) => ![label.toLowerCase(), category?.toLowerCase()].includes(tag.toLowerCase()));
-const showCategory = category && category.toLowerCase() !== label.toLowerCase();
 const date = isoDate(data.published);
 const updated = data.updated && isoDate(data.updated);
 const lang = (data.lang.trim() || siteConfig.lang).replaceAll('_', '-');
@@ -80,17 +80,19 @@ const jsonLd = {
 ---
 <BankaiLayout variant="reader" active="board" backHref={backHref} backLabel="Board" title={data.title} description={description} lang={lang} article={true} image={coverSrc}>
 	<script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')}></script>
+	<link slot="head" rel="alternate" hreflang="en" href={canonical.href} />
+	<link slot="head" rel="alternate" hreflang="ko" href={new URL(getKoPostUrlBySlug(entry.slug), Astro.site ?? Astro.url).href} />
+	<link slot="head" rel="alternate" hreflang="x-default" href={canonical.href} />
 	<main class="post-reader" id="main-content" tabindex="-1">
 		<p id="reader-scroll-help" lang="en" hidden>Scroll horizontally to read the rest of each line. With the code focused, use the left and right arrow keys.</p>
 		<article aria-label={data.title} data-pagefind-body data-pagefind-meta="title[aria-label]">
 			<header class="reader-head">
 				<div class="reader-byline">
-					<span class="reader-badge">{label}</span>
+					<a class="reader-badge" href={getCategoryUrl(category)}>{label}</a>
 					<span class="reader-topic">
-						{showCategory && <a href={getCategoryUrl(category)}>{category}</a>}
-						{showCategory && topic && <span aria-hidden="true"> / </span>}
 						{topic && <a href={getTagUrl(topic)}>{topic}</a>}
 					</span>
+					<LanguageToggle current="en" slug={entry.slug} />
 					<time datetime={date}>{date.replaceAll('-', '.')}</time>
 				</div>
 				{!markdownTitle && <h1 class="reader-title">{displayTitle}</h1>}

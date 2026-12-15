@@ -1,5 +1,5 @@
 ---
-title: "[0CTF 2017 Quals pwn] babyheap writeup"
+title: "[0CTF 2017 Quals pwn] babyheap Write-Up"
 published: 2026-06-21
 description: An analysis of the 0CTF 2017 babyheap challenge and its exploitation strategy.
 category: CTF
@@ -8,9 +8,9 @@ draft: false
 ---
 
 # 0CTF 2017 Quals pwn: babyheap
-This article records an analysis of the `babyheap` challenge after an extended break from heap exploitation.
+After an extended break from heap exploitation, I revisited the `babyheap` challenge.
 
-The problem area is pwn, and the flag format is flag{}.
+The challenge belongs to the pwn category and uses the flag format `flag{}`.
 
 ## Static analysis
 The initial inspection establishes the binary format and enabled mitigations.
@@ -41,7 +41,7 @@ I began with Ghidra and later continued the analysis in `IDA Pro 9.3`.
 
 ## Recovered program structure
 
-The following decompilation has been renamed and retyped to expose the relevant program structure.
+I renamed variables and adjusted types in the decompiled code to clarify the program structure.
 
 ```c
 __int64 __fastcall main(char *a1, char **a2, char **a3)
@@ -88,8 +88,7 @@ This is the standard menu structure for a heap challenge.
 Command:
 ```
 
-With `strings`, I have already briefly looked at the menu strings.
-take a quick look at `generation/replenishment/clear/dump/`.
+The menu strings identified with `strings` correspond to four operations: `Allocate`, `Fill`, `Free`, and `Dump`.
 
 ### Allocate
 ```c
@@ -122,8 +121,8 @@ void __fastcall Allocate(Chunk *a1)
   }
 }
 ```
-`Allocate` cowardly uses **calloc**. In other words, it is impossible for the first person to make it to be Ricked.
-Up to 4096 bytes can be allocated, and `in_use`, `size`, and `ptr` are used.
+`Allocate` uses **calloc**, so newly allocated memory is zero-initialized rather than exposing its previous contents.
+Each allocation can contain up to 4096 bytes. The program tracks it through the `in_use`, `size`, and `ptr` fields.
 
 The allocator is custom, but that distinction does not affect the immediate control-flow analysis.
 
@@ -149,8 +148,7 @@ void __fastcall Fill(Chunk *a1)
 }
 ```
 
-The maximum number of chunks is `0x10`, up to 16.
-`size` The inspection is thorough, but there is no limit to tq size? There was a time to make it...
+The table holds up to `0x10` (16) chunks. `Fill` validates the index and checks that the requested size is positive, but does not compare it with the recorded allocation size.
 
 ### Free
 ```c
@@ -170,8 +168,7 @@ void __fastcall Free(Chunk *a1)
 }
 ```
 
-It is a standard implementation. As if anyone would say that.
-Whether to release or not is determined by checking the index and the `in_use` flag.
+`Free` checks the index and the `in_use` flag before releasing the allocation.
 At this point, the pointer transition indicates that the allocator invariant can be violated.
 
 ### Dump
@@ -190,41 +187,23 @@ void __fastcall Dump(Chunk *a1)
   }
 }
 ```
-Same verification, and output as `write_out`.
+`Dump` performs the same checks and calls `write_out` to display the contents.
 
-## Start Legend Ex
-all the information you need has been given. What are you hesitating about?
-Is the code long? no.
-Are there complex formulas? no.
-The remaining technique is standard heap exploitation against `glibc 2.23`.
+## Exploitation strategy
+The remaining analysis concerns standard heap exploitation techniques for `glibc 2.23`.
 
-This was a long story, let me finish it quickly.
+The metadata array allocated with `mmap` has an additional layer of **ASLR**. The target here is `libc`.
 
-Find the evidence yourself,
-Although not mentioned, the `mmap` metadata array friend is one to whom **ASLR** is applied once more.
-You can clearly see that they are aiming for `libc`. it is just like that..
+The initial layout consists of **four** chunks, numbered 0 through 3. An overflow from chunk 0 changes the recorded size of chunk 1. Freeing the enlarged chunk (`0x120`) places it in the `unsorted bin`. The next allocation splits the chunk, leaving the remainder in the `unsorted bin`. A dump of chunk 2 exposes `fd`.
 
-First, prepare about **4** chunks (0, 1, 2, 3),
-Chunk 0 overflow -> Chunk 1 size manipulation
-If you release this large number 1 (0x120) as `free`, it will go to `unsorted bin`.
-But he gets assigned? it is split in half, so it is normal at 1, but the back part is at `unsorted bin`.
-If you look it up twice, you can just read `fd`.
+The disclosed pointer corresponds to `main_arena+0x58`. Subtracting the mapped base address of `libc` gives the offset. With that offset, the disclosed address determines `libc_base`.
 
-This is `main_arena+0x58`, so just subtract the mapping address of `libc` to get the offset.
-If you are given a Rick, you can use this to decide `libc_base`.
+Although the base address identifies `system`, there is no stack buffer overflow or **primitive** for controlling the return address. The approach used here instead targets `__malloc_hook` and triggers the corresponding allocation path.
 
-The recovered base address makes a call to `system` feasible.
-Nope nope. There is no stack bof and no return address **primitive**.
-
-So we have to find a suitable cost price.
-The direct strategy is to overwrite `__malloc_hook` and trigger the corresponding allocation path.
-
-I'll just download Excode and be done with it...but shouldn’t we cover `__free_hook` as well?
-
-Please take care of this.
+The implementation below does not explore `__free_hook` as an alternative.
 
 ---
-# EXPLOIT
+# Exploit
 
 ```python
 from pwn import *
@@ -316,13 +295,6 @@ p.sendlineafter(b'Size: ', b'1')
 p.interactive()
 ```
 
-I adjusted it appropriately to suit the environment.
-In conclusion,
-
-Why have not I posted here before now?
-The answer is simple. Because it did not go as planned as I thought.
-
-`CTF` albums that have been released so far
-It will be added and posted here.
+I adjusted the script for my environment. Publication took longer than expected because the reproduction did not proceed as planned. I also intend to publish write-ups from previous `CTF` events.
 
 The exercise identified several allocator details that require further study, which is a useful outcome of the reproduction.

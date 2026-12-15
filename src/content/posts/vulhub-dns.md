@@ -1,123 +1,123 @@
 ---
-title: "[VULHUB] DNS-zone-transfer"
+title: "[Vulhub] DNS Zone Transfer"
 published: 2026-04-19
-description: An experimental analysis of DNS zone-transfer exposure.
+description: An analysis of DNS zone data exposed by an unrestricted transfer in the Vulhub lab.
 category: VULHUB
 tags: [study, vulhub, dns]
 draft: false
 ---
 
-# VULHUB - DNS-zone-transfer
+# Vulhub: DNS Zone Transfer
 
-This experiment reproduces Vulhub's DNS zone-transfer scenario. The exposed information is primarily useful for reconnaissance, so the technique overlaps with OSINT workflows.
+This experiment reproduces the DNS zone transfer scenario in Vulhub. The disclosure is primarily relevant to reconnaissance, an activity that overlaps with open-source intelligence (OSINT) research.
 
-I have never done anything like this before, so I am wondering if this is a vulnerability, and It appears that I know something.
+As this was my first experiment with zone transfers, I was initially unsure whether the behavior constituted a vulnerability.
 
-The contents provided in that folder are
+The lab directory contains three images:
 
-`1.png`, `2.png`, `3.png`
-Separately, `README.md` also exists.
+`1.png`, `2.png`, and `3.png`.
+It also includes a separate `README.md` file.
 
-And there are `docker-compose.yml`, `named.conf.local` files and `vulhub.db` for environment configuration.
+The environment configuration consists of `docker-compose.yml`, `named.conf.local`, and `vulhub.db`.
 
 --- 
 
-`.png` contains investigation methods using `dig` and `nmap`.
-The purpose of the problem itself seems to be gathering information.
+The `.png` images illustrate the use of `dig` and `nmap` in the lab.
+Information gathering appears to be the main objective of the exercise.
 
-Before reproducing the issue, the following sections establish the required DNS background.
+The following sections review the DNS concepts relevant to the experiment.
 
 ---
 
-## DNS
-This is a system that converts the domain name `Domain Name System` to `IP`.
-And when we access `www.google.com` through a browser,
+## DNS Fundamentals
+The `Domain Name System` (DNS) resolves domain names to `IP` addresses.
+Using `www.google.com` as an example domain, consider three basic types of DNS lookup:
 
 - A record lookup
-- CNAME lookup
-- MX Lookup
+- CNAME record lookup
+- MX record lookup
 
-It is explained that it is only basic.
-In conventional notation, `CNAME` and `MX` already denote record types, so appending “record” is optional.
-If you look it up, it says `CNAME record` and `MX record` on the Cloud Flare blog.
+These examples introduce the basic terminology.
+Since `CNAME` and `MX` identify record types, the word “record” is optional when the context is clear.
+Cloudflare uses the terms `CNAME record` and `MX record` in its documentation.
 
-It seems a bit confusing...
+I initially found these variations in terminology confusing.
 
-Let’s summarize each term again.
-Because every time I see this, I search for it, but I cannot quite memorize it.
+The following definitions summarize the distinctions.
+I have repeatedly consulted references for these terms but still find them difficult to recall.
 
-That means even after writing it here, I am planning on forgetting it again...
+I expect to refer to these notes again.
 
 ---
-#### A record
-Let's deal with the address `IPv4`.
-What `A record` looks like is surprisingly difficult to imagine, but it is defined as follows:
+#### A Records
+An A record associates a name with an `IPv4` address.
+The table illustrates the fields of an `A record`:
 
-| example.com | Record Type | value | TTL |
+| example.com | Record Type | Value | TTL |
 |---|---|---|---|
 | @ | A | 192.0.2.1 | 14400 |
 
-[Source: CloudFlare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-a-record/)
+[Source: Cloudflare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-a-record/)
 
-`TTL` is used to prevent routing errors or determine the cache update cycle as `Time-To-Live`.
-In the case of `A record`, `TTL` is basically `14400`, which when converted to seconds is `14,400` seconds.
-When converted to time, it is `4hour`.
-
-
-`@` indicates the root domain.
-
----
-#### CNAME
-What can he say?
-If you feel like `DNS` is a translator that connects domain <->IP
-`CNAME` feels like Papago in 2018, connecting to the nickname <-> domain.
+The `TTL` (`Time-To-Live`) determines when cached data requires a refresh, helping to prevent routing errors caused by outdated information.
+In this `A record` example, the `TTL` value of `14400` represents `14,400` seconds.
+This interval is equivalent to `4 hours`.
 
 
-This is an interpretive analogy rather than a protocol definition.
-It appears that this does not redirect, but replaces the name.
-
-So if you search
-> `CNAME` should not be specified in `root domain`.
-
-The majority have the same opinion.
-In fact, even if you ask `LLM` friends, they basically go in with the premise that once you do it, you will be in big trouble.
-I want to try it on my own later.
-[Source: CloudFlare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-cname-record/)
+The symbol `@` denotes the root domain.
 
 ---
-#### MX
-What is this meaningless abbreviation?
-I looked it up and found that it is an abbreviation for `MX` and `Mail eXchange`.
+#### CNAME Records
+A translation analogy illustrates the distinction between an address and an alias.
+If `DNS` translates a domain name into an IP address,
+a `CNAME` maps an alias to a domain name. I initially compared this process to the way Papago handled nicknames in 2018.
 
-I shortened this down a bit.
 
-> DNS 'mail exchange' (MX) records direct email to a mail server.
-MX records follow the Simple Email Transfer Protocol (SMTP, the standard protocol for all email).
-Indicates how to route email messages.
+This analogy illustrates the relationship rather than defining the protocol.
+The alias substitutes one name for another rather than issuing a redirect.
 
-Uh, okay...
-it was so simple that I couldn't understand it.
+The sources I consulted generally offered the following guidance:
+> Do not specify a `CNAME` at the `root domain`.
 
-To represent a record,
-| example.com | Record Type | priority | value | TTL |
+Most sources agreed on this point.
+The `LLM` responses I consulted also cautioned against this configuration.
+I intend to examine this behavior independently in a future experiment.
+[Source: Cloudflare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-cname-record/)
+
+---
+#### MX Records
+The abbreviation refers to the handling of email.
+`MX` stands for `Mail eXchange`.
+
+The following passage summarizes the role of these records:
+
+> DNS mail exchange (MX) records direct email to a mail server.
+Mail delivery uses the Simple Mail Transfer Protocol (SMTP).
+MX records indicate how to route messages.
+
+The definition is brief.
+I initially found it difficult to relate that definition to the record format.
+
+The following example shows two MX records:
+| example.com | Record Type | Priority | Value | TTL |
 |---|---|---|---|---|
 | @ | MX | 10 | mailhost1.example.com | 45000 |
 | @ | MX | 20 | mailhost2.example.com | 45000 |
 
-This test could not use Google Workspace because the service requires additional account configuration.
-there is really no point in buying a domain...
-Suddenly I do not want to write anything.
+I could not use Google Workspace for this test because it required additional account configuration.
+Purchasing a domain alone therefore offered little benefit for this experiment.
+This limitation discouraged me from writing further about the test.
 
-[Source: CloudFlare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-mx-record/)
+[Source: Cloudflare](https://www.cloudflare.com/ko-kr/learning/dns/dns-records/dns-mx-record/)
 
 ---
 
-## Zone
-What is John?
-Is that the name of the person who lives in Amazon?
+## DNS Zones
+What constitutes a DNS zone?
+The term describes a collection of records.
 
-The `DNS` information bundle of one domain is called `Zone`.
-Representative information contained in
+A `Zone` groups `DNS` information for a domain.
+Examples of names within a zone include:
 
 - www
 - admin
@@ -126,57 +126,57 @@ Representative information contained in
 - ns1
 - ns2
 
-Subdomains belonging to a certain domain, various records, etc. are stored in one lump.
+The zone contains records for the domain and its subdomains.
 
-we have covered all the concepts, so now let's get into the vulnerabilities.
-
----
-
-but...
-
-## Zone Transfer(AXFR)
-
-DNS servers are usually divided into primary/secondary and operate separately.
-So, of course, there are no people who like to lump things together, so this is a general story.
-
-Originally, there were a lot of people here who did not like going back to the center,,
-LOL...
-
-A secondary DNS server is also a **DNS server**.
-So this friend also needs to act as a DNS server.
-
-You must have the same `zone` information as mentioned above.
-The request used to transmit this content is `AXFR`.
-
-Synchronization between servers?
+This grouping is central to understanding the scope of the disclosure.
 
 ---
 
-## Vulnerability
-`DNS server` is used when talking to each other.
-What would happen if an ordinary user used this when having a conversation?
+One further concept is necessary: how DNS servers exchange zone data.
 
-The protocol does not provide an intrinsic authorization check for this operation.
-In other words, you need to set somewhere that only permitted children will be received through `AXFR`.
+## Zone Transfer (AXFR)
 
-The service that accidentally omitted this was used as the subject of practice.
-Revisiting the result makes the information exposure explicit.
+DNS servers commonly operate in two roles:
+primary and secondary.
 
-the entire `zone` information is exposed.
-You can take the hidden `subdomain` at once.
+In a typical deployment, these roles are separate
+rather than concentrated on a single server.
 
-in most cases, not all services have been created to allow direct access, and if we assume that to be the case,
-Is it safe? I do not think it is completely safe.
+A secondary server is itself a **DNS server**
+and must therefore respond to DNS queries.
 
-That is, write a **phishing email** coherently based on this information.
-As mentioned earlier, directness is limited to a certain extent.
+Both servers require the same `zone` data.
+An `AXFR` request initiates a transfer of that data.
 
-This exposed dataset can then be used to identify additional services.
-You can go in and check, a little
+The transfer allows the servers to synchronize their copies of the zone.
 
-It appears you can think of it as figuring out where to attack?
+---
 
-# Practice
+## Unrestricted Zone Transfers
+A zone transfer normally takes place between one `DNS server` and another.
+What happens when an ordinary client requests the same transfer?
+
+The protocol does not inherently determine which clients may request a transfer.
+The server must be configured to accept `AXFR` requests only from authorized clients.
+
+The Vulhub lab reproduces a service that omits this restriction.
+The result illustrates the extent of the disclosure.
+
+The response exposes the entire `zone`.
+A single transfer reveals otherwise hidden `subdomain` names.
+
+Not every service identified in the response necessarily permits direct access.
+That limitation does not eliminate the risk of disclosure.
+
+For example, the information could lend credibility to a **phishing email**.
+This represents an indirect consequence of the disclosure.
+
+The exposed records may also reveal additional services.
+The records alone do not establish whether those services are accessible.
+
+The primary risk is that the disclosure helps identify potential targets.
+
+# Vulhub Lab Results
 ```bash
 bankai@bankai:/dns-zone-transfer$ dig @127.0.0.1 -p 5353 -t axfr vulhub.org; <<>> DiG 9.18.30-0ubuntu0.20.04.2-Ubuntu <<>> @127.0.0.1 -p 5353 -t axfr vulhub.org; (1 server found);; global options: +cmd
 vulhub.org.           3600      IN      SOA     ns.vulhub.org. sa.vulhub.org. 1 3600 600 86400 3600
@@ -194,4 +194,4 @@ www.vulhub.org.       3600      IN      A       10.1.1.1
 vulhub.org.           3600      IN      SOA     ns.vulhub.org. sa.vulhub.org. 1 3600 600 86400 3600;; Query time: 0 msec;; SERVER: 127.0.0.1#5353(127.0.0.1) (TCP);; WHEN: Sun Apr 19 12:07:59 KST 2026;; XFR size: 13 records (messages 1, bytes 322)
 ```
 
-A future experiment should examine how this disclosure contributes to a complete attack chain.
+A future experiment could examine the role of this disclosure in a broader attack chain.

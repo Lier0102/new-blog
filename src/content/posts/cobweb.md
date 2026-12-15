@@ -1,56 +1,41 @@
 ---
-title: "[Codegate Junior Preliminary Quals] CobWeb writeup"
+title: "[CODEGATE 2026 Junior Qualifiers] CobWeb Write-Up"
 published: 2026-04-24
 category: CTF
-description: Codegate Junior Preliminary
+description: An analysis of an off-by-one error and stored cross-site scripting in the CobWeb challenge.
 tags: [CTF, writeup, codegate2026]
 draft: false
 ---
 
-# Codegate - CobWeb
+# CODEGATE: CobWeb
 
-No.. this is the `conero` problem, where you learn little and get pushed back and overlap..
-The stars were strangely tangled. I learned a lot, but I was not able to complete the book.
-I had enough time to complete it, but It appears it was because I was busy doing other things, so
+I learned a great deal from `conero`, but I did not finish it. I suspect I spent too much of the available time on other commitments.
 
-I decided to write down **cobweb**, one of the `pwnable` type problems I solved.
-The changed part to make it easier to read is attached at the bottom of the article.
+This article instead examines **CobWeb**, one of the `pwnable` challenges I solved. An appendix provides a more readable reconstruction of the relevant code.
 
 ---
 ## Description
 > I wanted to create a web application.. but It remains unclear how to use web frameworks.
 > So I decided to use pure C to make a web application!
 
-It seemed like an easy problem, and it was actually easy.
-I put it here because I wanted to make the web hacking problem a little more interesting.
+I found this challenge relatively straightforward. Its combination of web security and binary exploitation made it particularly interesting.
 
 - **Category**: Pwn
-- **Topic**: Romantic web app made in C (?;; )
+- **Topic**: A web application written in C
 
 ---
 ## Static analysis
-#### Browse files
-Since I have some experience, I will ask whether `nm` and `strings` were used well.
-no? I opened Ghidra first.
-
-We call this caveman.
-No, not exactly a primitive person, but a primitive person disguised as a modern person.
-
-Opening the decompiler before collecting basic binary metadata was inefficient. The analysis below therefore begins by recovering that context.
-
-The file is like this. Since it is `Stripped`, let's extract only the appropriate amount of information and enter `strings`.
+#### Binary metadata and supporting files
+I initially opened Ghidra before collecting basic metadata with tools such as `nm` and `strings`. This was inefficient, so the discussion begins with the binary format. The executable is stripped, limiting the information available from its symbols.
 ```bash
 ./board_server: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV),
 dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2,  
 BuildID[sha1]=c77cc115ae1be0d5856540a5f38e881fdc41cf0d, for GNU/Linux 3.2.0, stripped
 ```
 
-I tried to attach the contents of the remaining files provided in the problem, but
-The remaining challenge files are available in the `ctf-archives` repository and are not duplicated here.
+The remaining challenge files are available in the `ctf-archives` repository. The following excerpts provide the relevant configuration.
 
-So, to attach the contents of a meaningful file:
-
-`ctf.xinetd`,
+The `ctf.xinetd` service definition specifies the launcher:
 ```bash
 # ctf.xinetd
 service ctf
@@ -67,7 +52,7 @@ service ctf
     flags           = REUSE
 }
 ```
-And there is `run.sh`.
+The launcher runs `run.sh`:
 ```sh
 #!/bin/bash
 RAND=$(od -An -N2 -tu2 /dev/urandom | tr -d ' ')
@@ -76,9 +61,9 @@ timeout 60 su -c "/home/ctf/board_server $NUM" ctf
 rm -rf /home/ctf/data/board_${NUM}.db
 ```
 
-**Server launcher** is fixed to port `9883`, **actual web server** is determined between ports `10000`~`60000`.
+The **server launcher** listens on port `9883`. The **web server** runs on a randomly selected port between `10000` and `60000`.
 
-Also looking at the important `bot.py`:
+The following excerpt from `bot.py` shows how the bot configures its browser:
 ```python
 def read_url(url, flag, session_id):...
     try:
@@ -87,12 +72,12 @@ def read_url(url, flag, session_id):...
         driver.get(url)...
     except:...
 ```
-This bot performs the action of querying `/post/{id}`.
+The bot visits `/post/{id}`.
 This behavior suggests an XSS-oriented attack surface.
 
 ---
-#### Browsing with strings
-Now let’s look at some meaningful values ​​with `strings`.
+#### Inspecting embedded strings
+The output of `strings` includes the following entries:
 ```bash
 /board
 /login
@@ -108,13 +93,12 @@ session_id=; Max-Age=0
 /post/new
 ```
 
-I roughly drew it out.
-Information included is:
+Two groups of strings were particularly relevant:
 
-1. Endpoint
-2. SQL
+1. HTTP endpoints
+2. SQL statements
 
-But the exposed query happened to be
+The embedded SQL includes the following queries:
 ```sql
 ... (CREATE omitted)
 INSERT INTO users (id, username, password) VALUES (0, 'admin', 'x$x')
@@ -122,29 +106,20 @@ INSERT INTO posts (user_id, title, content) VALUES (?,?,?);
 UPDATE posts SET title =?, content =?, user_id = 0 WHERE id =?;
 UPDATE posts SET title =?, content =? WHERE id =? AND user_id =?;
 ```
-First of all, **administrator id is `0`**, and It remains unclear the password..
-Instead, in a query written with the `UPDATE` statement, there is a part that can be **fixed** treated as `user_id=0`.
+The **administrator account has ID `0`**. One `UPDATE` statement explicitly **sets** `user_id=0`.
 
 If ordinary users can edit administrator-authored posts, the authorization boundary is already invalid.
 
-the reason I did not mention the password is simple.
-Given that the problem file was provided in its entirety, if the password looks like `x$x`, this is a hundred percent!
-
-This is a roughly hashed value. that is a hint.
+I interpreted `x$x` as a representation of a hashed password, but the actual password was unclear.
 
 ---
-## Static Analysis-2
-There is so much I want to write about here. I want to upload an extra episode quickly.
-So, I have to write a review, and while I am at it, random thoughts come to mind and I try to write it down... it is not easy.
-
-If you ask, “Wouldn’t it be okay to leave it to a reliable friend?”
-The password itself is not required for the exploit path examined here.
-Throw this away?! Even though I have time left, I want to become a master as soon as possible.
+## Static analysis of the update path
+The approach examined here does not require the administrator password. I chose to work through the implementation myself to gain more experience.
 
 ---
-#### Off-By-One
+#### Off-by-one error
 
-Next,
+The request handler processes post edits as follows:
 ```c
 // handle_client_request @ 0x00102ba0 (summation)
 if (method == POST && path matches "/post/<id>/edit") {
@@ -153,11 +128,7 @@ if (method == POST && path matches "/post/<id>/edit") {
     op_result = update_post(post_id, sess_user_id, title, content);
 }
 ```
-It includes a part that looks like this.
- From the outside, there is no problem at all. Maybe I am weird
-
-The vulnerability starts first at `update_post()`.
-The function looks roughly like this,
+The request handler itself appears straightforward. The first sign of a problem occurs in `update_post()`, summarized below:
 
 ```c
 // update_post @ 0x001045c0
@@ -175,14 +146,9 @@ if (*(int *)(puVar5 + 0x4ff0) == 0) {
 }
 ```
 
-The decompilation is not perfect, but if you follow the arguments, you can see that the value is entered from the variable using the `-` operation.
-I almost had a hard time because of this.
+The decompiler’s use of negative offsets made the argument flow difficult to follow. The relevant assignment is `*(undefined4 *)(puVar5 + 0x4ff0) = param_2;`. The second parameter holds the `uid`, and a value of zero selects the administrator branch.
 
-`puVarr5+0x4ff0` < This is it (`*(undefined4 *)(puVar5 + 0x4ff0) = param_2;`)
-Since `param2` was `uid`, it seems that if `uid` is 0, you will just write as an administrator on a regular basis.
-
-I infer you know what I am talking about.
-The relevant transformation is the `html escape` operation.
+The next operation of interest is HTML escaping.
 
 ```c
   *(undefined8 *)(puVar5 + -0x1628) = 0x104638;
@@ -190,7 +156,7 @@ The relevant transformation is the `html escape` operation.
   *(undefined8 *)(puVar5 + -0x1628) = 0x104648;
   html_escape(puVar2,param_4,0x6000);
 ```
-It was called like this, and the inside is
+The following excerpt shows the implementation of `html_escape`:
 
 ```c
   cVar2 = *param_2;
@@ -230,21 +196,11 @@ It was called like this, and the inside is
   *param_1 = 0;
 ```
 
-It looks like the above.
-The termination condition is that a null byte is encountered, and `uVar1` must be less than or equal to `param_3 - 6`. This is it.
+The loop continues while the next character is nonzero and `uVar1` is at most `param_3 - 6`. Depending on the character, the output position advances by one, four, five, or six bytes.
 
-Depending on the case, uVar is increased by `6, 1, 5, 4`.
-If you keep inserting only `"` to set the length to a multiple of 6 and then pass that condition,
-You can turn it by filling it with the desired `html_escape(puVar2,param_4,0x6000);`.
-This introduces a one-byte out-of-bounds write, making the adjacent field the critical target.
+Each double quote (`"`) expands to six bytes. In the call `html_escape(puVar2,param_4,0x6000);`, the escaped output can fill the buffer exactly. The terminating null byte then falls one byte beyond the buffer.
 
-Was it hitting that horrible stack frame again? I wondered if there was a variable behind it.
-
-Isn't the `content` buffer located at `puVar5 + (-0x1010)`!
-
-Even the distance is exactly `0x6000`. **This doesn’t make sense.**
-
-In this way, it will now be changed to something written by an administrator;;
+I examined the stack frame to identify the adjacent field. The `content` buffer begins at `puVar5 + (-0x1010)`, **exactly `0x6000` bytes** before the user ID field. In this challenge, the resulting update attributed the post to the administrator.
 
 ---
 #### XSS
@@ -258,13 +214,9 @@ if (param_2[1] == 0) {
 }
 ```
 
-If you look at the part where post information is retrieved during `/GET` routing,
-If `uid` is `0`, call `html_unescape()` to query.
-In other words, it becomes **Stored XSS**.
+When handling a `GET` request for a post, the renderer calls `html_unescape()` if `uid` is `0`. This behavior results in **stored cross-site scripting (XSS)**.
 
-So how do we get the bot to look this up?
-
-Let's look at `bot.py` again.
+I returned to `bot.py` to determine how the bot visits a post.
 
 ```python
 port = sys.argv[1]
@@ -274,12 +226,7 @@ if __name__ == "__main__":
     print(read_url(f"http://127.0.0.1:{port}/post/{post}/", FLAG, session_id))
 ```
 
-When running with a flag, it simply searches the given port/post. Then do this
-The function is bound to be in the `board_server` binary, right...
-
-The `ulong submit_post_report(undefined4 param_1)` function has such a function.
-
-If you summarize it roughly,
+The bot receives a port, post identifier, and session ID and visits the corresponding post with the flag set. In `board_server`, the function `ulong submit_post_report(undefined4 param_1)` invokes the bot as shown below:
 ```c
 ...
 
@@ -292,19 +239,18 @@ If you summarize it roughly,
     __stream = popen(local_238,"r");...
 ```
 
-so! If you organize it like this:
+The sequence observed in the challenge was as follows:
 
-- POST /post/<id>/edit to html_escape off-by-one
-- Modify sess_user_id to 0
-- Enter update_post admin branch (save as user_id=0)
-- Enable Stored XSS with html_unescape on detail page
-- Induce bot visits with reports
-- Capture the flag
+- The `POST /post/<id>/edit` request triggered the off-by-one error in `html_escape`.
+- The value of `sess_user_id` changed to `0`.
+- The administrator branch of `update_post` saved the post with `user_id=0`.
+- The detail page applied `html_unescape`, enabling stored XSS.
+- A report prompted the bot to visit the post.
+- The flag was recovered.
 
 ---
 ## Exploit
-Since writing the review took a long time, I had no choice but to do it locally.
-Of course, the Excode used at that time still remains.
+By the time I prepared this write-up, I needed to reproduce the result locally. I had retained the original exploit code.
 
 ```python
 #!/usr/bin/env python3
@@ -519,7 +465,7 @@ if __name__ == "__main__":
 
 ---
 
-+)
+**Appendix: Reconstructed request handler**
 ```c
 // readable reconstruction (not exact original source)
 
@@ -786,12 +732,13 @@ END:
 ```
 
 ---
-## Extra:
+## Further work
 
-It took me too long to write this because I was lazy. what is going on these days
+I delayed writing this article while balancing several commitments:
 
-- Prepare a few CTFs
-- Write down what has been missed.
-- Off-duty preparation
-- If other things become known, I will study things that are worth eating...It happened like this.
-Several related write-ups remain pending; completing them will require a more consistent review schedule.
+- Preparing for upcoming CTFs
+- Documenting work I had not yet covered
+- Preparing for time off
+- Studying other topics as they arose
+
+Several related write-ups remain pending. Completing them will require a more consistent review schedule.
