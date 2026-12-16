@@ -2,8 +2,8 @@
 title: "[pwnable.kr] random"
 published: 2026-09-26
 description: Examining the default seed of rand() and the XOR comparison in the pwnable.kr random challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

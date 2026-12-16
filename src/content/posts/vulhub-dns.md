@@ -2,8 +2,8 @@
 title: "[Vulhub] DNS Zone Transfer"
 published: 2026-04-19
 description: An analysis of DNS zone data exposed by an unrestricted transfer in the Vulhub lab.
-category: VULHUB
-tags: [study, vulhub, dns]
+category: CVE
+tags: [vulhub, dns]
 draft: false
 ---
 

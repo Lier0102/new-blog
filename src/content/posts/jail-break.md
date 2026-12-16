@@ -3,7 +3,7 @@ title: "[UTCTF] Jail Break Write-up"
 published: 2026-03-15
 description: An analysis of the UTCTF Python sandbox and filter bypass.
 category: CTF
-tags: [CTF, writeup, pyjail, utctf]
+tags: [writeup, pyjail, utctf]
 draft: false
 ---
 # UTCTF: Jail Break

@@ -2,7 +2,7 @@
 title: "[DREAMHACK] Padding Oracle"
 published: 2026-04-04
 description: Research notes and study goals after completing a Dreamhack padding-oracle challenge.
-category: dreamhack
+category: CTF
 tags: [dreamhack, writeup]
 draft: false
 ---

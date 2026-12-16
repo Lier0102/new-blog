@@ -2,8 +2,8 @@
 title: "[pwnable.kr] coin1"
 published: 2026-10-05
 description: Automating the identification of counterfeit coins with binary search in the pwnable.kr coin1 challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

@@ -2,8 +2,8 @@
 title: "[Shell Script Security] Enivronment Attacks"
 published: 2026-12-15
 description: 재밌는 환경 변수 공격
-category: study
-tags: [ShellScript]
+category: STUDY
+tags: [Shell]
 draft: false
 ---
 

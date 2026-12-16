@@ -2,8 +2,8 @@
 title: "[STUDY] Server-Side Template Injection in Jinja2"
 published: 2026-08-29
 description: A study of how a web application firewall and a Jinja2 application interpret HTTP request bodies.
-category: CTF
-tags: [study]
+category: STUDY
+tags: [dreamhack, SSTI, web]
 draft: false
 ---
 

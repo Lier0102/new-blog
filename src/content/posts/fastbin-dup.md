@@ -2,8 +2,8 @@
 title: "[Heap] Fastbin Dup in a Note Management Challenge"
 published: 2026-04-13
 description: An experimental study of fastbin duplication and allocator state transitions in a lab challenge.
-category: HEAP
-tags: [study, heap]
+category: STUDY
+tags: [heap]
 draft: false
 ---
 

@@ -2,8 +2,8 @@
 title: "[pwnable.kr] mistake"
 published: 2026-09-30
 description: How operator precedence affects file descriptor assignment in the pwnable.kr mistake challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

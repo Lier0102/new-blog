@@ -2,8 +2,8 @@
 title: "[pwnable.kr] passcode"
 published: 2026-09-25
 description: Stack frame reuse and incorrect scanf arguments in the pwnable.kr passcode challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

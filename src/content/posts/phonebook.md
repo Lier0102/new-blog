@@ -3,7 +3,7 @@ title: "[Codegate Junior Preliminary Quals] phonebook Write-up"
 published: 2026-04-01
 category: CTF
 description: An analysis of record indexing and stack memory in the Codegate Junior phonebook challenge.
-tags: [CTF, writeup, codegate2026]
+tags: [writeup, codegate2026]
 draft: false
 ---
 

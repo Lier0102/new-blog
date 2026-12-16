@@ -3,7 +3,7 @@ title: "[UTCTF] Hidden in Plain Sight Write-Up"
 published: 2026-03-15
 description: An analysis of the UTCTF Hidden in Plain Sight challenge.
 category: CTF
-tags: [CTF, writeup, utctf]
+tags: [writeup, utctf]
 draft: false
 ---
 

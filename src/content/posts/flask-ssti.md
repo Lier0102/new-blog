@@ -1,7 +1,7 @@
 ---
 title: "Flask SSTI: From Template Injection to Code Execution"
 published: 2026-04-28
-tags: [CVE, vulhub, study, flask]
+tags: [vulhub, flask]
 category: CVE
 draft: false
 ---

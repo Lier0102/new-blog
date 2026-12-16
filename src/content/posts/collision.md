@@ -2,8 +2,8 @@
 title: "[pwnable.kr] collision"
 published: 2026-09-23
 description: Deriving an input for the additive hash in the pwnable.kr collision challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

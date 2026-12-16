@@ -3,7 +3,7 @@ title: "[CODEGATE 2026 Junior Qualifiers] imagination Write-Up"
 published: 2026-03-31
 description: An analysis of the MIPS code that validates input in the CODEGATE 2026 Junior imagination challenge.
 category: CTF
-tags: [CTF, writeup, codegate2026]
+tags: [writeup, codegate2026]
 draft: false
 ---
 

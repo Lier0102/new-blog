@@ -2,8 +2,8 @@
 title: "[pwnable.kr] input2"
 published: 2026-09-27
 description: An analysis of the five input validation stages in the pwnable.kr input2 challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

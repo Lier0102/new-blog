@@ -2,8 +2,8 @@
 title: "[STUDY] Stack Pivot"
 published: 2026-09-07
 description: A review of stack pivoting with the pivot binary and libpivot.so.
-category: CTF
-tags: [study]
+category: STUDY
+tags: [stack]
 draft: false
 ---
 

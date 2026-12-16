@@ -2,8 +2,8 @@
 title: "[pwnable.kr] leg"
 published: 2026-09-28
 description: Calculating the return values of three ARM32 functions in the pwnable.kr leg challenge.
-category: CTF
-tags: [pwnable.kr, study]
+category: STUDY
+tags: [pwnable.kr]
 draft: false
 ---
 

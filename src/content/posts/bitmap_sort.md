@@ -3,7 +3,7 @@ title: "[Algorithm] Bitmap Sort"
 published: 2026-10-18
 description: A C implementation of bitmap sort for distinct integers in a bounded range.
 category: Algorithm
-tags: [C, study]
+tags: [C]
 draft: false
 ---
 

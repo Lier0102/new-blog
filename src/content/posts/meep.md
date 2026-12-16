@@ -3,7 +3,7 @@ title: "[TAMUctf] meep Write-up"
 published: 2026-03-25
 description: An analysis of the TAMUctf meep challenge.
 category: CTF
-tags: [CTF, writeup, mips, tamuctf]
+tags: [writeup, mips, tamuctf]
 draft: false
 ---
 
