@@ -1,5 +1,5 @@
 ---
-title: "[Shell Script Security] Enivronment Attacks2"
+title: "[Shell Script Security] Enivronment Attacks 2"
 published: 2026-12-16
 description: 재밌는 환경 변수 공격2
 category: STUDY
