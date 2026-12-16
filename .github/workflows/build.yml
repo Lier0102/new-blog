@@ -64,4 +64,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Astro Build
-        run: pnpm astro build
+        # `pnpm run build` also verifies that every hashed asset referenced by
+        # the built pages exists, so a stale Astro content cache fails the
+        # check instead of shipping unstyled code blocks.
+        run: pnpm run build

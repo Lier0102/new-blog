@@ -26,6 +26,15 @@ jobs:
         with:
           node-version: 24
           package-manager: pnpm@9.14.4
+          # The Astro cache (node_modules/.astro) holds the content-layer store,
+          # which caches *rendered* HTML. Astro does not invalidate that store
+          # when an integration changes its output — e.g. astro-expressive-code
+          # renaming its stylesheet to ec.<newhash>.css after a dependency bump.
+          # Restored across commits, it makes pages point at a stylesheet this
+          # build never emits (404 -> unstyled code blocks). Building without a
+          # restored Astro cache keeps every deploy self-consistent;
+          # `pnpm run build` additionally verifies every built asset reference.
+          cache: false
 
   deploy:
     needs: build
