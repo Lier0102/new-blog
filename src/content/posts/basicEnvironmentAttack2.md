@@ -1,20 +1,20 @@
 ---
-title: "[Shell Script Security] Enivronment Attacks 2"
+title: "[Shell Script Security] Environment Attacks 2"
 published: 2026-12-16
-description: 재밌는 환경 변수 공격2
+description: A second look at environment-variable attacks, and a shell built-in that survives an emptied PATH.
 category: STUDY
 tags: [Shell]
+lang: en
 draft: false
 ---
 
-# 질문
-[이전 글](https://bankai.kr/posts/basicenvironmentattack/) 에선 `PATH`에 악의적인 내용을 넣어 의도된 것과 다른 명령이 실행되게 했다.  
-이 공격 막기 위해 `unset PATH` 라는 구문을 실행하려는 명령 이전에 넣는다.  
-이용할 수 있는 다른 기법은 무엇이 있을까?!?!?!
+# The Question
+In the [previous post](https://bankai.kr/posts/basicenvironmentattack/), a malicious entry in `PATH` caused a different command to run instead of the intended one.  
+To block that attack, the script puts `unset PATH` before the command it intends to run.  
+Are there any other techniques we can use?
 
-# 환경
-
-아래를 참고하면 된다.
+# Environment
+The environment is as follows.
 ```bash
 ubuntu@first~ferocious-functionality:~$ id
 uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu),4(adm),20(dialout),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev)
@@ -39,35 +39,34 @@ did you think you could hack this? It doesnt even exist!
 ubuntu@first~ferocious-functionality:~$ 
 ```
 
-따로 실행하는 명령도 없어 보인다.  
-라고 말하고 싶었으나 바로 뒤에 주석 처리되지 않은 글이 보여 걍 did를 바꿔치면 된다고 생각했다.  
+At first glance there seems to be no command to execute at all.  
+That was my conclusion, until I noticed that the line right after it is not commented out — so overwriting `did` should be enough.
 
-# 어떻게?
-그럼 문제, `did`라는 것 뒤에 오는 내용은 문법상 인자로 들어가는 것이 된다.  
-나는 기초 지식이 없었기에, 우선 아래를 생각했다.  
-1. `did`를 만들고 사용하게 변경, 이 부분은 `PATH`를 조작할 필요가 없기 때문
-2. `did` 자체에는 인자를 받지 않게, 나머지는 몰라.  
-3. `/challenge/run` 실행
+# Approach
+Everything that follows `did` is, syntactically, passed to it as arguments.  
+Since my shell fundamentals were thin, I first considered the following plan.
 
-**특히** 2번에서 상당히 걱정했다. 무지성으로 실행시키고 봐도 괜찮지만, 검색해봤다.  
-쉘 문법에선 딱히 함수 선언 시 인자를 받게 `C`마냥 정해주지 않는다.  
-걍 `$1`, `$2` ... `$n` 으로 받는 듯 하다. 즉, `did()`를 선언하고 안에서  
-인자 예외 처리를 하지 않는 지금으로선 신경 쓸 필요가 없다는 것이다. 오류가 날 이유가 없다.  
+1. Create `did` and change the command that is invoked; this avoids having to manipulate `PATH` at all.
+2. Let `did` itself accept no arguments; I was unsure about the rest.
+3. Execute `/challenge/run`.
 
-# 파일 분석
-`exec-suid`는 이전 글 [Enivronment Attacks](https://bankai.kr/posts/basicenvironmentattack/) 에서 설명했으니 동작에 대해 궁금하다면 보고 오는 게 좋다. 짧다.  
-기만하는 게 아니라 진짜로 짧다.  
+I was especially worried about step 2. It would be possible to run it blindly and see what happens, but I looked it up instead.  
+Shell syntax has no explicit way to declare parameters for a function the way C does; a function simply receives them as `$1`, `$2`, ... `$n`. In other words, as long as `did()` does not process its arguments, there is nothing to worry about at this stage. There is no reason for an error.
 
-그럼 분석할 내용이 없으니 이만 넘어가고  
+# File Analysis
+`exec-suid` was already explained in the previous post, [Environment Attacks](https://bankai.kr/posts/basicenvironmentattack/); if you want to know how it behaves, read that one. It is short — not deceptively so, genuinely short.
 
-# 익스
-## 원대한 계획
-함수는 아래처럼 만든다.  
+Since there is nothing more to analyse here, I will move on.
+
+# Exploitation
+
+## The Grand Plan
+Define the function as follows.
 ```bash
 ubuntu@first~ferocious-functionality:~$ did() { cat /flag; }
 ```
 
-그리고 `env`에 넣기 위해 `export`, 함수 선언 확인을 위해 `declare`를 데려왔다.  
+Then I bring in `export` to place it in the environment, and `declare` to confirm the declaration.
 ```bash
 ubuntu@first~ferocious-functionality:~$ export -f did
 ubuntu@first~ferocious-functionality:~$ declare -f did
@@ -77,50 +76,44 @@ did ()
 }
 ```
 
-이제서야 `/challenge/run`을 실행시키면?...  
+Only now do we run `/challenge/run`...
 
-## 반전
+## The Twist
 `environment: cat: No such file or directory`...?  
-당황하지 마시라. `cat`은 어디에 있는가, 그리고 언제 로딩되는가, 약간의 구겨놓은 배경지식을 펴보자.  
+Do not panic. Where does `cat` live, and when is it loaded? Let us unfold a little crumpled background knowledge.
 
-`cat`은 현재 `/run/dojo/bin/cat`에 있고,(pwn.college)  
+`cat` currently lives in `/run/dojo/bin/cat` (pwn.college).
 ```bash
 ubuntu@first~ferocious-functionality:~$ type cat
 cat is hashed (/run/dojo/bin/cat)
 ```
 
-입력 결과와 같이 `cat`은 내장된(`built-in`) 함수가 아니다.  
-즉 `unset PATH`로 같이 정보가 날라간 쪽이라는 뜻인 것이지.  
+As the output shows, `cat` is not a built-in.  
+In other words, it is one of the pieces of information that `unset PATH` took away with it.
 
-그렇다면 내장 함수를 쓰면 될 일, 아주 유명한 녀석이 하나 있다.  
+Then we should be using a built-in, and there is a very famous one.
 
-**ECHO**!!!!!!!  
+**ECHO**!!!!!!!
 
-`echo`는 내용을 그냥 출력하는 거라, `echo /flag`로 파일 내용을 읽어 표시할 수 없다.  
-따라서 `/flag`를 표준 입출력으로 받아온 뒤, `echo`에 내용을 넘겨 출력만 시키면 끝이다.  
+`echo` simply prints its arguments, so `echo /flag` cannot display the contents of the file.  
+We therefore read `/flag` through standard input first, and then pass the content to `echo` so that it only has to print it.
 
-`did()`를 수정하자.  
+Let us modify `did()`.
 ```bash
 ubuntu@first~ferocious-functionality:~$ did() { echo $(</flag); }
 ```
 
-작성하는 도중 생각이 꼬여서 왜 `$()`로 묶지, 라고 멈춰섰다.  
-간단히 `<`만으로 `/flag`를 읽게 되면 그건 `stdin`에만 들어가고 반환되지 않아서 `echo`가  
-아무것도 받지 못한다, 그런 점 때문에 `$()`로 묶어준다, 고 보면 된다.  
+Halfway through writing this I paused, wondering why the command substitution was necessary. With `<` alone, the content of `/flag` is fed to `stdin` and nothing is returned, so `echo` would receive no argument; wrapping the redirect in `$()` is what makes the output available as a value.
 
-다시 `export`, 이후 `/challenge/run` 실행하면?  
-
+Export it again, and then run `/challenge/run`:
 ```bash
 ubuntu@first~ferocious-functionality:~$ /challenge/run
 pwn.college{redacted}
 ```
 
-ㅁㄴ어랴ㅐ멎ㄷ;랴먿ㅈ;럼;렂ㄷ;래ㅑㅓ  
-아주 좋다. 그리고 최근엔 `kilo API`를 무료로 써보고 있는데 초당 `1300tok`이상이 나와 꽤 놀랐다.  
-답변도 잘 나오고, 물론 내가 `LLM`을 잘 다루지 못해 간단한 질문을 던지고 답을 받긴 하지만..  
+It worked. And I have been using the free tier of the `kilo API` lately; it was surprising to see throughput above `1300tok` per second, and the answers are good as well — although that is mostly because I am not skilled at driving `LLM`s and simply ask short questions.
 
-굳이 돈 쓰고 쓸 필요가 없다고 느꼈다.  
+I felt there was no need to pay for it.
 
-그나저나 환경 변수 건드리는 것만큼 재밌는 게 더 있을까 의문이다.  
-지금 헤어나오질 못,,, 하고 있진 않다. 탈모는 아직 멀어서,,  
-어서 이 파트도 마치고 변수 확장도 좀 하고,, 쉘을 만진지 너무 오래됐다. 그래서 좀 더 하려고 한다.
+That said, I still wonder whether anything is as entertaining as messing with environment variables.  
+At least I am not in any hurry to escape — baldness is still a long way off. Let us finish this part and then look at variable expansion; I have not touched a shell for far too long, so I intend to do a little more of it.
