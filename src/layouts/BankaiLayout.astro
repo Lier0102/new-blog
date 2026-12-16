@@ -32,7 +32,9 @@ const pageTitle = title
 const summary =
 	description ||
 	`${profileConfig.name}’s CTF writeups, programming notes, and selected works.`;
-const cardAlt = title ? `${title} — ${siteConfig.title}` : `${siteConfig.title} — ${siteConfig.subtitle}`;
+const cardAlt = title
+	? `${title} — ${siteConfig.title}`
+	: `${siteConfig.title} — ${siteConfig.subtitle}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 const defaultCard = !image;
 const card = new URL(image || url("/bankai/og-card.png"), canonical);
