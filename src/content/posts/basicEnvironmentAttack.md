@@ -14,7 +14,7 @@ draft: false
 
 [애플 쉘 스크립트 시놉시스 링크](https://developer.apple.com/library/archive/documentation/OpenSource/Conceptual/ShellScripting/ShellScriptSecurity/ShellScriptSecurity.html#//apple_ref/doc/uid/TP40004268-CH8-SW2)
 
-그 질문을 주제로 잡아 어떻게 가능한 지 알아보자  
+그 질문을 주제로 잡아 어떻게 가능한지 알아보자  
 
 # 환경
 
