@@ -1,3 +1,14 @@
+@font-face {
+  font-family: "Do Hyeon";
+  src: url("/bankai/fonts/do-hyeon-latin.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Do Hyeon";
+  src: url("/bankai/fonts/do-hyeon-korean.woff2") format("woff2");
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7A3;
+  font-display: swap;
+}
 /* The reader is deliberately untextured. The only black panels are the mast and code. */
 .post-reader {
   width: min(100%, 49rem);
@@ -6,6 +17,7 @@
   padding: clamp(22px, 3vw, 43px) clamp(16px, 4.85vw, 34px) 52px;
   color: var(--ink);
   --reader-rule: #c9bfb2;
+  --reader-heading: "Do Hyeon", var(--body);
 }
 .post-reader article, .reader-prose, .reader-prose section { min-width: 0; }
 .reader-byline, .reader-stats, .reader-filing, .reader-license, .reader-board-link, .reader-pagination a > span {
@@ -20,7 +32,10 @@
 .reader-topic { min-width: 0; color: #514b48; overflow-wrap: anywhere; }
 .reader-topic a:is(:hover,:focus-visible), .reader-board-link:is(:hover,:focus-visible) { text-decoration: underline; }
 .reader-byline time { margin-left: auto; white-space: nowrap; color: #514b48; }
-.reader-lang { display: inline-flex; align-items: center; gap: 6px; }
+.reader-lang {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font: 650 12px/1.5 var(--body);
+}
 .reader-lang a, .reader-lang span[aria-current] { padding: 3px 1px; }
 .reader-lang a { color: #514b48; }
 .reader-lang a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
@@ -30,7 +45,7 @@
   margin: 13px 0 20px;
   padding-bottom: 17px;
   border-bottom: 2px solid var(--ink);
-  font: 400 clamp(44px, 13vw, 67px)/1.12 var(--display);
+  font: 400 clamp(34px, 10.5vw, 56px)/1.12 var(--reader-heading);
   letter-spacing: -.018em;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -41,8 +56,15 @@
   letter-spacing: -.015em;
   overflow-wrap: break-word;
 }
+.reader-prose:lang(ko) {
+  line-height: 1.75;
+  word-break: keep-all;
+}
+.reader-title, .reader-prose :is(h1,h2,h3,h4,h5,h6) {
+  word-break: keep-all;
+}
 .reader-prose :is(h1,h2,h3,h4,h5,h6) {
-  position: relative; margin: 1em 0 .35em; font: 400 1.56em/1.24 var(--display);
+  position: relative; margin: 1em 0 .35em; font: 400 1.56em/1.24 var(--reader-heading);
   letter-spacing: -.012em; scroll-margin-top: 1rem; overflow-wrap: anywhere;
 }
 .reader-prose :is(h3,h4,h5,h6) { font-size: 1.28em; }

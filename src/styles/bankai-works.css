@@ -104,6 +104,7 @@
 	letter-spacing: -.012em;
 }
 .bw-summary { max-width: 40ch; font: 400 16px/1.55 var(--body); }
+.bw-poster-head + .bw-summary { margin-top: 1.25rem; }
 .bw-open, .bw-profile-link {
 	display: flex;
 	align-items: center;

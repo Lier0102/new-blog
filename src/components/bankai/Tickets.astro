@@ -5,17 +5,27 @@ interface Props {
 	active: Section;
 }
 const { active } = Astro.props;
-const tickets = [
-	["board", "01", "Board", "/"],
-	["works", "02", "Works", "/works/"],
-	["about", "03", "About", "/about/"],
+const groups = [
+	{ label: "Blog", tickets: [["board", "01", "Board", "/"]] },
+	{
+		label: "Portfolio",
+		tickets: [
+			["works", "02", "Works", "/works/"],
+			["about", "03", "About", "/about/"],
+		],
+	},
 ];
 ---
 <nav class="tickets" aria-label="Main navigation" data-pagefind-ignore>
-	{tickets.map(([id, num, name, href]) => (
-		<a class="ticket" href={url(href)} aria-current={active === id ? 'page' : undefined}>
-			<span class="ticket-num" aria-hidden="true">{num}</span>
-			<span>{name}</span>{active === id && <span class="ticket-arrow" aria-hidden="true">»</span>}
-		</a>
+	{groups.map(({ label, tickets }) => (
+		<div class="ticket-group" role="group" aria-labelledby={`nav-${label}`}>
+			<span class="ticket-label" id={`nav-${label}`}>{label}</span>
+			{tickets.map(([id, num, name, href]) => (
+				<a class="ticket" href={url(href)} aria-current={active === id ? 'page' : undefined}>
+					<span class="ticket-num" aria-hidden="true">{num}</span>
+					<span>{name}</span>{active === id && <span class="ticket-arrow" aria-hidden="true">»</span>}
+				</a>
+			))}
+		</div>
 	))}
 </nav>
